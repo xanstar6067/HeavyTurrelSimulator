@@ -1,0 +1,112 @@
+using System.IO;
+using System.Media;
+using System.Windows;
+using System.Windows.Media;
+
+namespace HeavyTurrelSimulator.Services;
+
+public enum SoundCue
+{
+    MarkerPlaced,
+    ConstructionPlaced,
+    ShellLoaded,
+    PropellantLoaded,
+    Traverse,
+    Fire,
+    HighExplosiveImpact,
+    StarImpact,
+    Error
+}
+
+public interface ISoundService
+{
+    bool IsEnabled { get; set; }
+    void Play(SoundCue cue);
+}
+
+/// <summary>
+/// Central sound gateway. Drop matching WAV/MP3 files into Assets/Sounds to replace
+/// the development fallbacks without touching gameplay code.
+/// </summary>
+public sealed class WpfSoundService : ISoundService
+{
+    private readonly Dictionary<SoundCue, string> _assetNames = new()
+    {
+        [SoundCue.MarkerPlaced] = "marker.wav",
+        [SoundCue.ConstructionPlaced] = "construction.wav",
+        [SoundCue.ShellLoaded] = "shell-load.wav",
+        [SoundCue.PropellantLoaded] = "propellant-load.wav",
+        [SoundCue.Traverse] = "turret-traverse.wav",
+        [SoundCue.Fire] = "cannon-fire.wav",
+        [SoundCue.HighExplosiveImpact] = "he-impact.wav",
+        [SoundCue.StarImpact] = "star-impact.wav",
+        [SoundCue.Error] = "error.wav"
+    };
+
+    private readonly List<MediaPlayer> _activePlayers = [];
+
+    public bool IsEnabled { get; set; } = true;
+
+    public void Play(SoundCue cue)
+    {
+        if (!IsEnabled)
+        {
+            return;
+        }
+
+        var filePath = GetAssetPath(cue);
+        if (filePath is not null)
+        {
+            PlayMedia(filePath);
+            return;
+        }
+
+        // Audible placeholders make the integration testable before final assets arrive.
+        _ = Task.Run(() =>
+        {
+            if (cue == SoundCue.Error)
+            {
+                SystemSounds.Hand.Play();
+            }
+            else if (cue is SoundCue.Fire or SoundCue.HighExplosiveImpact)
+            {
+                SystemSounds.Exclamation.Play();
+            }
+            else
+            {
+                SystemSounds.Asterisk.Play();
+            }
+        });
+    }
+
+    private string? GetAssetPath(SoundCue cue)
+    {
+        if (!_assetNames.TryGetValue(cue, out var assetName))
+        {
+            return null;
+        }
+
+        var baseDirectory = AppContext.BaseDirectory;
+        var path = Path.Combine(baseDirectory, "Assets", "Sounds", assetName);
+        return File.Exists(path) ? path : null;
+    }
+
+    private void PlayMedia(string filePath)
+    {
+        Application.Current.Dispatcher.Invoke(() =>
+        {
+            var player = new MediaPlayer();
+            _activePlayers.Add(player);
+            player.MediaEnded += (_, _) => DisposePlayer(player);
+            player.MediaFailed += (_, _) => DisposePlayer(player);
+            player.Open(new Uri(filePath, UriKind.Absolute));
+            player.Play();
+        });
+    }
+
+    private void DisposePlayer(MediaPlayer player)
+    {
+        player.Close();
+        _activePlayers.Remove(player);
+    }
+}
