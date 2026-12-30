@@ -1,0 +1,156 @@
+<div id="rift-tabletop" aria-label="Рубеж — раскрытие карты по донесениям">
+  <header class="rt-header">
+    <div class="rt-brand"><span class="rt-number">07</span><div><span class="rt-overline">ТЯЖЁЛАЯ АРТИЛЛЕРИЯ / БОЕВОЙ ПОСТ</span><h2>РУБЕЖ</h2></div></div>
+    <div class="rt-clock"><span class="rt-clock-label">ДО НАЧАЛА СВЯЗИ</span><strong class="rt-time">22:13</strong></div>
+  </header>
+  <div class="rt-order"><span class="rt-order-tag">БОЕВАЯ ЗАДАЧА</span><span class="rt-mission">Ожидание распоряжений штаба.</span></div>
+  <div class="rt-workspace">
+    <section class="rt-table" aria-label="Размеченный стол">
+      <div class="rt-table-meta"><span>ПЛАНШЕТ СЕКТОРА VII</span><span class="rt-sheet-state">СВЕДЕНИЙ НЕТ</span></div>
+      <div class="rt-board">
+        <span class="rt-clip rt-clip-a" aria-hidden="true"></span><span class="rt-clip rt-clip-b" aria-hidden="true"></span>
+        <canvas class="rt-map" role="img" aria-label="Пустой планшет: координатная сетка А–З / 1–8. Местность пока неизвестна."></canvas>
+        <div class="rt-board-caption"><span>СЕКТОР VII · 1 КЛЕТКА = 1 КМ</span><span>С</span></div>
+        <span class="rt-pencil" aria-hidden="true"></span>
+      </div>
+      <div class="rt-legend" aria-label="Условные обозначения"><span><i class="rt-legend-line"></i>Местность</span><span><i class="rt-legend-dot"></i>Подтверждено</span><span><i class="rt-legend-dash"></i>Нет точных данных</span></div>
+      <div class="rt-source"><span class="rt-source-dot"></span><span class="rt-source-text">На столе только разметка. Приёмник включён.</span></div>
+    </section>
+    <aside class="rt-journal" aria-label="Журнал радиодонесений">
+      <div class="rt-journal-heading"><span class="rt-overline">ВХОДЯЩАЯ СВЯЗЬ</span><span class="rt-count">00 / 06</span></div>
+      <h3>Журнал донесений</h3>
+      <div class="rt-entry-list" aria-label="Полученные донесения"></div>
+      <div class="rt-waiting"><i data-lucide="radio" aria-hidden="true"></i><span>Эфир свободен.</span><span>Новых сообщений нет.</span></div>
+      <article class="rt-dispatch" hidden aria-label="Текст выбранного донесения">
+        <div class="rt-dispatch-meta"><span class="rt-dispatch-id"></span><span class="rt-dispatch-time"></span></div>
+        <h4 class="rt-dispatch-from"></h4>
+        <p class="rt-dispatch-text"></p>
+        <div class="rt-dispatch-note"></div>
+      </article>
+      <div class="rt-journal-bottom"><span class="rt-link-light"></span><span class="rt-link-text">ПРИЁМНИК НА СВЯЗИ</span><span>38.4</span></div>
+    </aside>
+  </div>
+  <div class="rt-navigation">
+    <div class="rt-stage"><span class="rt-overline">ХОД СМЕНЫ</span><span class="rt-stage-name">Чистый планшет</span></div>
+    <div class="rt-step-actions"><button type="button" class="rt-back cursor-interaction" disabled aria-label="Предыдущий этап">← Назад</button><button type="button" class="rt-next cursor-interaction">Принять первое донесение <span>→</span></button></div>
+  </div>
+  <footer class="rt-footer"><span>ПОЗИЦИЯ 07 / ОПЕРАЦИЯ «ПОСЛЕДНИЙ РЕЙС»</span><span>ПОЭТАПНЫЙ ВИЗУАЛЬНЫЙ МАКЕТ</span></footer>
+  <span class="rt-live" role="status" aria-live="polite"></span>
+</div>
+<style>
+#rift-tabletop{--rt-shell:light-dark(#dedfd7,#1d2221);--rt-panel:light-dark(#ebece4,#252b28);--rt-ink:light-dark(#28332e,#e4e6d9);--rt-muted:light-dark(#586357,#a5b0a1);--rt-line:light-dark(#bec4b8,#444e44);--rt-amber:light-dark(#6f542c,#d9bd82);--rt-paper:light-dark(#f1ebdb,#e1dccb);--rt-paper-ink:#343a31;--rt-grid-opacity:.19;--rt-chalk:#dedac2;background:var(--rt-shell);color:var(--rt-ink);font:13px/1.5 'Segoe UI',sans-serif;border:1px solid var(--rt-line);border-radius:4px;overflow:hidden}
+#rift-tabletop *{box-sizing:border-box}#rift-tabletop h2,#rift-tabletop h3,#rift-tabletop h4,#rift-tabletop p{margin:0}#rift-tabletop button{font:inherit}#rift-tabletop [hidden]{display:none!important}#rift-tabletop .rt-overline{font:11px/1.5 Consolas,monospace;letter-spacing:1.2px;color:var(--rt-muted)}
+#rift-tabletop .rt-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px 112px 18px 24px}#rift-tabletop .rt-brand{display:flex;gap:15px;align-items:center}#rift-tabletop .rt-number{font:28px/1.2 Consolas,monospace;color:var(--rt-muted);border-right:1px solid var(--rt-line);padding:4px 16px 4px 0}#rift-tabletop h2{font:500 27px/1.2 Consolas,monospace;letter-spacing:5px;margin-top:3px}#rift-tabletop .rt-clock{display:flex;flex-direction:column;align-items:flex-end;min-width:100px}#rift-tabletop .rt-clock-label{font:10px/1.5 Consolas,monospace;color:var(--rt-muted);letter-spacing:1px}#rift-tabletop .rt-time{font:23px/1.3 Consolas,monospace;font-variant-numeric:tabular-nums;font-weight:400}
+#rift-tabletop .rt-order{display:flex;align-items:baseline;gap:14px;padding:11px 24px;border-top:1px solid var(--rt-line);border-bottom:1px solid var(--rt-line);background:var(--rt-panel)}#rift-tabletop .rt-order-tag{font:10px/1.5 Consolas,monospace;color:var(--rt-amber);letter-spacing:1px;flex-shrink:0}#rift-tabletop .rt-mission{font-size:12px;color:var(--rt-ink)}#rift-tabletop .rt-workspace{display:grid;grid-template-columns:minmax(0,1fr) 282px;align-items:stretch}
+#rift-tabletop .rt-table{min-width:0;padding:16px 19px 14px;background:linear-gradient(100deg,light-dark(#c1c1b2,#3b4034),light-dark(#c7c7b9,#454938) 50%,light-dark(#b4b8aa,#353d32));position:relative}#rift-tabletop .rt-table-meta{font:10px/1.5 Consolas,monospace;letter-spacing:1px;display:flex;justify-content:space-between;gap:10px;color:light-dark(#3f4b3b,#c0c6b0);margin:0 2px 11px}#rift-tabletop .rt-sheet-state{color:light-dark(#58634f,#a6b196);text-align:right}
+#rift-tabletop .rt-board{position:relative;background:#303c34;box-shadow:0 6px 15px #101a164d,0 1px 0 #c0c6a04a inset;border:8px solid #252d26;border-radius:2px;isolation:isolate}#rift-tabletop .rt-map{width:100%;height:492px;display:block}#rift-tabletop .rt-clip{position:absolute;top:-11px;width:44px;height:19px;background:linear-gradient(90deg,#6f7666,#b7b9a2 35%,#737c6b 80%);box-shadow:1px 3px 4px #0f18154d;border-radius:2px;z-index:2}#rift-tabletop .rt-clip-a{left:16%}#rift-tabletop .rt-clip-b{right:16%}#rift-tabletop .rt-board-caption{position:absolute;bottom:6px;left:15px;right:13px;display:flex;justify-content:space-between;gap:10px;color:#b8c0ab;font:10px/1.5 Consolas,monospace;letter-spacing:1px;pointer-events:none}#rift-tabletop .rt-board-caption>span:last-child{position:absolute;right:0;bottom:17px;border-bottom:1px solid #b8c0ab;padding:0 1px 10px}#rift-tabletop .rt-board-caption>span:last-child::after{content:'↑';position:absolute;left:0;top:14px;font-size:15px}
+#rift-tabletop .rt-pencil{position:absolute;width:8px;height:145px;background:linear-gradient(90deg,#777044,#b8a261 50%,#84743f 80%);border-radius:1px;right:-13px;bottom:26px;transform:rotate(8deg);box-shadow:3px 3px 4px #0005;pointer-events:none}#rift-tabletop .rt-pencil::before{content:'';position:absolute;top:-17px;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:17px solid #cbb797}#rift-tabletop .rt-pencil::after{content:'';position:absolute;top:-19px;left:2px;border-left:2px solid transparent;border-right:2px solid transparent;border-bottom:7px solid #2e332b}
+#rift-tabletop .rt-legend{display:flex;flex-wrap:wrap;gap:9px 16px;margin-top:14px;font:11px/1.5 Consolas,monospace;color:light-dark(#3b4739,#d4d7c3)}#rift-tabletop .rt-legend>span{display:flex;align-items:center;gap:7px}#rift-tabletop .rt-legend i{display:inline-block;flex-shrink:0;width:17px}#rift-tabletop .rt-legend-line{border-top:1px solid currentColor;transform:rotate(-8deg)}#rift-tabletop .rt-legend-dot{height:6px;width:6px!important;background:currentColor;border-radius:50%;margin:0 5px}#rift-tabletop .rt-legend-dash{height:10px;border:1px dashed currentColor;border-radius:50%}#rift-tabletop .rt-source{display:flex;gap:8px;align-items:flex-start;color:light-dark(#3e4938,#c7cfb9);font-size:11px;min-height:34px;margin-top:13px}#rift-tabletop .rt-source-dot{width:4px;height:4px;background:currentColor;border-radius:50%;flex-shrink:0;margin-top:7px}
+#rift-tabletop .rt-journal{padding:18px 18px 0;border-left:1px solid var(--rt-line);display:flex;flex-direction:column;gap:0;min-width:0;background:var(--rt-panel)}#rift-tabletop .rt-journal-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}#rift-tabletop .rt-count{font:11px Consolas,monospace;color:var(--rt-muted)}#rift-tabletop h3{font-size:18px;font-weight:500;letter-spacing:.3px;margin:6px 0 16px}#rift-tabletop .rt-entry-list{display:flex;flex-direction:column;gap:2px}#rift-tabletop .rt-entry{background:transparent;color:var(--rt-muted);border:0;border-left:2px solid transparent;padding:8px 8px 8px 11px;display:grid;grid-template-columns:37px minmax(0,1fr);gap:8px;align-items:start;text-align:left;width:100%;border-radius:0}#rift-tabletop .rt-entry time{font:11px/1.5 Consolas,monospace;font-variant-numeric:tabular-nums;margin-top:2px}#rift-tabletop .rt-entry-title{display:block;font-size:12px;line-height:1.4}#rift-tabletop .rt-entry-from{display:block;font:10px/1.4 Consolas,monospace;margin-top:2px;color:var(--rt-muted)}#rift-tabletop .rt-entry[aria-pressed="true"]{border-left-color:var(--rt-amber);background:light-dark(#dadbce,#373e32);color:var(--rt-ink)}#rift-tabletop .rt-entry:hover{background:light-dark(#e1e2d7,#30382f)}
+#rift-tabletop .rt-waiting{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;color:var(--rt-muted);min-height:280px;font-size:12px}#rift-tabletop .rt-waiting svg{margin-bottom:13px;width:24px;height:24px;opacity:.7}#rift-tabletop .rt-waiting>span:last-child{font-size:11px}#rift-tabletop .rt-dispatch{position:relative;margin:20px 0 18px;background:var(--rt-paper);color:var(--rt-paper-ink);padding:14px 14px 17px;box-shadow:1px 3px 8px #11180f29;transform:rotate(-.6deg);border-top:3px solid #b1aa94}#rift-tabletop .rt-dispatch::after{content:'';position:absolute;right:0;bottom:0;border-top:12px solid #c8c0a9;border-right:12px solid var(--rt-panel)}#rift-tabletop .rt-dispatch-meta{display:flex;justify-content:space-between;gap:5px;font:10px/1.5 Consolas,monospace;color:#59604f;letter-spacing:.5px}#rift-tabletop .rt-dispatch h4{font:500 12px/1.5 Consolas,monospace;letter-spacing:.6px;margin:9px 0 8px}#rift-tabletop .rt-dispatch p{font-size:12px;line-height:1.65}#rift-tabletop .rt-dispatch-note{border-top:1px solid #b5b39f;padding-top:9px;margin-top:12px;font:10px/1.5 Consolas,monospace;color:#5a624f}#rift-tabletop .rt-journal-bottom{margin-top:auto;padding:13px 0;display:flex;gap:7px;align-items:center;border-top:1px solid var(--rt-line);font:10px/1.5 Consolas,monospace;color:var(--rt-muted)}#rift-tabletop .rt-journal-bottom>span:last-child{margin-left:auto}#rift-tabletop .rt-link-light{width:5px;height:5px;border-radius:50%;background:#a2ab7b;box-shadow:0 0 6px #a2ab7b22}
+#rift-tabletop .rt-navigation{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 22px;border-top:1px solid var(--rt-line)}#rift-tabletop .rt-stage{display:flex;flex-direction:column;gap:4px}#rift-tabletop .rt-stage-name{font-size:14px}#rift-tabletop .rt-step-actions{display:flex;gap:9px;align-items:stretch}#rift-tabletop .rt-back,#rift-tabletop .rt-next{border:1px solid var(--rt-line);border-radius:2px;padding:11px 14px;background:transparent;color:var(--rt-ink);font-size:12px}#rift-tabletop .rt-back:disabled,#rift-tabletop .rt-next:disabled{opacity:.4;cursor:default}#rift-tabletop .rt-next{background:light-dark(#ded4b6,#c6b58a);border-color:light-dark(#a59872,#c6b58a);color:#293025;display:flex;align-items:center;justify-content:space-between;gap:19px;min-width:205px}#rift-tabletop .rt-next:hover:enabled{background:light-dark(#d1c49f,#d6c69d)}#rift-tabletop .rt-footer{padding:10px 22px;background:var(--rt-panel);border-top:1px solid var(--rt-line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:10px/1.5 Consolas,monospace;color:var(--rt-muted);letter-spacing:.5px}#rift-tabletop .rt-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:800px){#rift-tabletop .rt-header{padding-right:24px}#rift-tabletop .rt-workspace{grid-template-columns:minmax(0,1fr) 248px}#rift-tabletop .rt-map{height:492px}#rift-tabletop .rt-table{padding:16px 13px 12px}#rift-tabletop .rt-journal{padding:16px 13px 0}#rift-tabletop .rt-table-meta{font-size:10px;letter-spacing:0}#rift-tabletop .rt-sheet-state{max-width:90px}#rift-tabletop .rt-legend{gap:7px 12px}#rift-tabletop .rt-navigation{padding:14px 16px}}
+@media(max-width:600px){#rift-tabletop .rt-header{padding:16px;align-items:flex-start}#rift-tabletop .rt-brand{gap:10px}#rift-tabletop .rt-number{font-size:23px;padding-right:10px}#rift-tabletop .rt-brand .rt-overline{font-size:10px;letter-spacing:0;display:block;max-width:160px}#rift-tabletop h2{font-size:23px}#rift-tabletop .rt-clock{min-width:64px}#rift-tabletop .rt-clock-label{font-size:9px;letter-spacing:0;max-width:80px;text-align:right}#rift-tabletop .rt-time{font-size:20px}#rift-tabletop .rt-order{padding:10px 16px;gap:5px;flex-direction:column}#rift-tabletop .rt-workspace{grid-template-columns:minmax(0,1fr)}#rift-tabletop .rt-table{padding:15px 15px 12px}#rift-tabletop .rt-map{height:420px}#rift-tabletop .rt-sheet-state{max-width:none}#rift-tabletop .rt-board{border-width:6px}#rift-tabletop .rt-board-caption{font-size:9px;left:10px;letter-spacing:.5px}#rift-tabletop .rt-clip{width:35px;height:17px}#rift-tabletop .rt-journal{border-left:0;border-top:1px solid var(--rt-line);padding:16px 16px 0}#rift-tabletop .rt-waiting{min-height:110px;gap:4px}#rift-tabletop .rt-waiting svg{display:none}#rift-tabletop .rt-entry-list{display:grid;grid-template-columns:1fr 1fr;gap:3px}#rift-tabletop .rt-entry{padding:8px 6px;gap:5px;grid-template-columns:34px minmax(0,1fr)}#rift-tabletop .rt-entry-title{font-size:11px}#rift-tabletop .rt-entry-from{font-size:9px}#rift-tabletop .rt-entry time{font-size:10px}#rift-tabletop .rt-dispatch{margin:14px 0 16px}#rift-tabletop h3{margin-bottom:12px}#rift-tabletop .rt-navigation{align-items:flex-start;flex-direction:column;gap:12px}#rift-tabletop .rt-step-actions{width:100%}#rift-tabletop .rt-next{min-width:0;flex:1}#rift-tabletop .rt-footer{padding:10px 16px}#rift-tabletop .rt-footer span:last-child{display:none}#rift-tabletop .rt-legend{font-size:10px;gap:7px 12px}#rift-tabletop .rt-source{font-size:11px;min-height:30px}}
+@media(pointer:coarse){#rift-tabletop button{min-height:44px}}
+@media(prefers-reduced-motion:reduce){#rift-tabletop *{transition:none!important}}
+</style>
+<script>
+(()=>{
+  const root=document.getElementById('rift-tabletop');
+  const q=s=>root.querySelector(s);
+  const canvas=q('.rt-map'),ctx=canvas.getContext('2d');
+  const reports=[
+    {time:'22:14',from:'ШТАБ',title:'Прикрыть колонну',stage:'Первые ориентиры',text:'Занять позицию Б-7. Прикрыть отход колонны по дороге В-6 — Е-6, через Д-6. Огонь по дороге запрещён. Наблюдательный пост «Сосна» — Г-3.',note:'Нанесены позиция, пост и известный участок дороги.',source:'№ 01 · Штаб: позиция Б-7, пост Г-3, участок дороги В-6 — Е-6.'},
+    {time:'22:15',from:'СОСНА / НАБЛЮДАТЕЛЬ',title:'Движение в русле',stage:'Приблизительные сведения',text:'В Ж-4 сухое русло. Из него выходят мелкие, идут на юго-запад. Численность не вижу. Положение приблизительное — закрывает склон.',note:'Набросок русла. Контакт обозначен областью, без точной точки.',source:'№ 02 · «Сосна»: русло и приблизительный район контакта в Ж-4.'},
+    {time:'22:16',from:'СОСНА / НАБЛЮДАТЕЛЬ',title:'Уточнение под светом',stage:'Подтверждённая обстановка',text:'Под освещением различаю две группы. Первая уже в Е-5, вторая у изгиба в Ж-4. Севернее гряда, Ж-3. За ней свечение в З-2 — предположительно разлом.',note:'Два подтверждённых контакта. Положение разлома пока предположительное.',source:'№ 03 · «Сосна»: две группы, гряда Ж-3 и предполагаемый разлом З-2.'},
+    {time:'22:17',from:'КОЛОННА / СТАРШИЙ',title:'Дорога оказалась другой',stage:'Исправления на планшете',text:'Мост в Е-6 разрушен. Прямо не пройти. Уходим южнее через Е-7, затем на Ж-6. Новую дорогу держать свободной. Повторяю: идём по обходу.',note:'Старый путь зачёркнут. Известная местность сохранена.',source:'№ 04 · Колонна: разрушенный мост Е-6, обход через Е-7 к Ж-6.'},
+    {time:'22:19',from:'СВЯЗИСТ / БОРТ 07',title:'«Сосна» не отвечает',stage:'Сведения устаревают',text:'Связь с «Сосной» потеряна. Последнее наблюдение обеих групп — 22:16. Их текущее положение неизвестно. Старые координаты остаются в журнале.',note:'Контакты стали устаревшими. Местность с карты не исчезает.',source:'№ 05 · Связь потеряна: отметки целей показывают положение трёхминутной давности.'},
+    {time:'22:21',from:'РЕЗЕРВНЫЙ ПОСТ',title:'Подтверждение после боя',stage:'На столе остаётся история боя',text:'Первую группу в Е-5 больше не наблюдаю, поражение подтверждаю. Вторую потерял. Колонна достигла Ж-6. Русло и гряда хорошо видны, поправки верные.',note:'Поражённая цель зачёркнута. Вторая отметка остаётся неподтверждённой.',source:'№ 06 · Резервный пост: поражение в Е-5 подтверждено, колонна в Ж-6.'}
+  ];
+  const state={step:0,selected:0};
+  const design={grid:19,strokes:85,annotations:true};
+  let w=0,h=0,animation=null,raf=0,disposed=false;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const letters=['А','Б','В','Г','Д','Е','Ж','З'];
+  function restore(saved){const s=saved?.privateContent;if(!s||s.version!=='tabletop-v1')return;state.step=Number.isInteger(s.step)?Math.max(0,Math.min(6,s.step)):0;state.selected=state.step&&Number.isInteger(s.selected)?Math.max(1,Math.min(state.step,s.selected)):state.step;if(s.design){design.grid=Number.isFinite(s.design.grid)?Math.max(8,Math.min(40,s.design.grid)):19;design.strokes=Number.isFinite(s.design.strokes)?Math.max(35,Math.min(100,s.design.strokes)):85;design.annotations=s.design.annotations!==false;}}
+  function save(){if(window.openai?.setWidgetState)window.openai.setWidgetState({modelContent:{concept:'Карта на столе раскрывается по текстовым донесениям',stage:state.step?reports[state.step-1].stage:'Чистый планшет',selectedReport:state.selected?reports[state.selected-1].title:null},privateContent:{version:'tabletop-v1',...state,design:{...design}}}).catch(()=>{});}
+  function render(){
+    q('.rt-time').textContent=state.step?reports[state.step-1].time:'22:13';
+    q('.rt-clock-label').textContent=state.step?'ВРЕМЯ ПО ДОНЕСЕНИЮ':'ДО НАЧАЛА СВЯЗИ';
+    q('.rt-mission').textContent=state.step?'Прикрыть отход колонны. Дорогу держать свободной.':'Ожидание распоряжений штаба.';
+    q('.rt-sheet-state').textContent=['СВЕДЕНИЙ НЕТ','ПЕРВЫЕ ОРИЕНТИРЫ','КОНТАКТ НЕ УТОЧНЁН','НАБЛЮДЕНИЕ 22:16','МАРШРУТ ИСПРАВЛЕН','СВЯЗЬ ПОТЕРЯНА','ПОСЛЕ БОЯ'][state.step];
+    q('.rt-count').textContent=String(state.step).padStart(2,'0')+' / 06';
+    const list=q('.rt-entry-list');
+    if(list.children.length!==state.step){list.replaceChildren();reports.slice(0,state.step).forEach((r,i)=>{const b=document.createElement('button');b.type='button';b.className='rt-entry cursor-interaction';b.setAttribute('aria-label',`${r.time}, ${r.from}. ${r.title}`);b.innerHTML=`<time>${r.time}</time><span><span class="rt-entry-title">${r.title}</span><span class="rt-entry-from">${r.from.split(' / ')[0]}</span></span>`;b.addEventListener('click',()=>{state.selected=i+1;render();save();q('.rt-live').textContent='Выбрано донесение '+(i+1)+'. Связанные пометки выделены на планшете.';});list.append(b);});}
+    Array.from(list.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(state.selected===i+1)));
+    q('.rt-waiting').hidden=state.step>0;q('.rt-dispatch').hidden=state.step===0;
+    if(state.selected){const r=reports[state.selected-1];q('.rt-dispatch-id').textContent='ДОНЕСЕНИЕ № '+String(state.selected).padStart(2,'0');q('.rt-dispatch-time').textContent=r.time;q('.rt-dispatch-from').textContent=r.from;q('.rt-dispatch-text').textContent=r.text;q('.rt-dispatch-note').textContent=r.note;}
+    q('.rt-source-text').textContent=state.selected?reports[state.selected-1].source:'На столе только разметка. Приёмник включён.';
+    q('.rt-stage-name').textContent=state.step?reports[state.step-1].stage:'Чистый планшет';
+    q('.rt-back').disabled=state.step===0;q('.rt-next').disabled=state.step===6;
+    q('.rt-next').innerHTML=state.step===6?'Все донесения приняты':state.step===0?'Принять первое донесение <span>→</span>':'Следующее донесение <span>→</span>';
+    q('.rt-link-text').textContent=state.step===5?'СОСНА / НЕТ ОТВЕТА':state.step===6?'РЕЗЕРВНЫЙ ПОСТ / СВЯЗЬ':'ПРИЁМНИК НА СВЯЗИ';
+    q('.rt-link-light').style.background=state.step===5?'#ba8b5a':'#a2ab7b';
+    canvas.setAttribute('aria-label',state.step===0?'Пустой планшет: координатная сетка А–З / 1–8. Местность пока неизвестна.':`Планшет после ${state.step} донесений. ${reports[state.step-1].note} Выбрано: ${reports[state.selected-1].title}.`);
+    draw();
+  }
+  function at(col,row){return [w*(.075+(col-.5)*.85/8),h*(.07+(row-.5)*.85/8)];}
+  function path(points,color,width=1,dash=[],progress=1){if(!points.length)return;ctx.beginPath();ctx.moveTo(...points[0]);let lengths=[],total=0;for(let i=1;i<points.length;i++){const len=Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);lengths.push(len);total+=len;}let left=total*progress;for(let i=1;i<points.length&&left>0;i++){const len=lengths[i-1],p=Math.min(1,left/(len||1));ctx.lineTo(points[i-1][0]+(points[i][0]-points[i-1][0])*p,points[i-1][1]+(points[i][1]-points[i-1][1])*p);left-=len;}ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();ctx.setLineDash([]);}
+  function chalk(points,color,width=1.3,dash=[],progress=1){path(points,color,width,dash,progress);const copy=points.map((p,i)=>[p[0]+Math.sin(i*12.7)*1.1,p[1]+Math.cos(i*8.9)*.8]);ctx.save();ctx.globalAlpha*=.25;path(copy,color,.6,dash,progress);ctx.restore();}
+  function label(text,col,row,dx=0,dy=0,color='#d8d6bf',size=12){if(!design.annotations)return;const p=at(col,row);ctx.save();ctx.translate(p[0]+dx,p[1]+dy);ctx.rotate(-.035);ctx.font=`${size}px Consolas,monospace`;ctx.fillStyle=color;ctx.textAlign='left';ctx.fillText(text,0,0);ctx.restore();}
+  function ellipse(col,row,rx,ry,color,dash=[],tilt=-.2){const p=at(col,row);ctx.beginPath();ctx.ellipse(p[0],p[1],w*rx,h*ry,tilt,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=1.2;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);}
+  function cross(col,row,color,size=8){const p=at(col,row);chalk([[p[0]-size,p[1]-size],[p[0]+size,p[1]+size]],color,1.8);chalk([[p[0]+size,p[1]-size],[p[0]-size,p[1]+size]],color,1.8);}
+  function arrow(points,color,dash=[],progress=1){chalk(points,color,1.4,dash,progress);if(progress<1)return;const a=points.at(-2),b=points.at(-1),angle=Math.atan2(b[1]-a[1],b[0]-a[0]);chalk([[b[0]-8*Math.cos(angle-.45),b[1]-8*Math.sin(angle-.45)],b,[b[0]-8*Math.cos(angle+.45),b[1]-8*Math.sin(angle+.45)]],color,1.4);}
+  function group(id,fn){if(state.step<id)return;ctx.save();const selected=state.selected===id;ctx.globalAlpha=(selected?1:.76)*design.strokes/100;ctx.shadowColor='#ece2ac';ctx.shadowBlur=selected?2:0;const progress=animation&&animation.step===id?animation.p:1;fn(progress);ctx.restore();}
+  function contact(col,row,id,stale,destroyed){const p=at(col,row);const color=destroyed?'#c3c4a4':stale?'#c9b686':'#e5bc8f';if(destroyed){cross(col,row,color,9);return;}ellipse(col,row,.019,.023,color,stale?[3,3]:[]);if(!stale){ctx.fillStyle=color;ctx.beginPath();ctx.arc(p[0],p[1],2.3,0,Math.PI*2);ctx.fill();}else{ctx.font='12px Consolas,monospace';ctx.fillStyle=color;ctx.textAlign='center';ctx.fillText('?',p[0],p[1]+4);}if(w>=440)label(id,col,row,13,-8,color,11);}
+  function draw(){
+    if(!w||!h)return;
+    ctx.clearRect(0,0,w,h);ctx.fillStyle='#344137';ctx.fillRect(0,0,w,h);
+    const lamp=ctx.createRadialGradient(w*.36,h*.34,0,w*.5,h*.4,w*.85);lamp.addColorStop(0,'#6771553b');lamp.addColorStop(.7,'#24392c00');lamp.addColorStop(1,'#101c2440');ctx.fillStyle=lamp;ctx.fillRect(0,0,w,h);
+    // Surface wear belongs to the table, not to undiscovered terrain.
+    ctx.save();ctx.globalAlpha=.07;for(let i=0;i<100;i++){const x=((i*137.53)%997)/997*w,y=((i*71.89)%991)/991*h;path([[x,y],[x+5+Math.sin(i)*10,y+Math.cos(i)*2]],'#d0d5b9',.5);}ctx.restore();
+    const left=w*.075,top=h*.07,gw=w*.85,gh=h*.85;
+    ctx.strokeStyle=`rgba(211,219,182,${design.grid/100})`;ctx.lineWidth=.6;ctx.beginPath();for(let i=0;i<=8;i++){const x=left+i*gw/8,y=top+i*gh/8;ctx.moveTo(x,top);ctx.lineTo(x,top+gh);ctx.moveTo(left,y);ctx.lineTo(left+gw,y);}ctx.stroke();
+    ctx.font='11px Consolas,monospace';ctx.fillStyle='#adb99c';ctx.textAlign='center';for(let i=0;i<8;i++){ctx.fillText(letters[i],left+(i+.5)*gw/8,top-12);ctx.fillText(String(i+1),left-14,top+(i+.5)*gh/8+4);}
+    // Each group is derived only from an already received report.
+    group(1,p=>{
+      const road=[at(3,6),at(4,5.9),at(5,6.1),at(6,6)];
+      chalk(road,'#c7c4a1',2,[],p);chalk(road.map(v=>[v[0],v[1]+5]),'#aab493',1,[],p);
+      if(p>.45){const gun=at(2,7);ctx.fillStyle='#d2d6bd';ctx.beginPath();ctx.moveTo(gun[0],gun[1]-9);ctx.lineTo(gun[0]-7,gun[1]+7);ctx.lineTo(gun[0]+7,gun[1]+7);ctx.closePath();ctx.fill();label('07',2,7,12,4,'#e0dfc7',12);const post=at(4,3);chalk([[post[0]-5,post[1]+5],[post[0],post[1]-6],[post[0]+5,post[1]+5],[post[0]-5,post[1]+5]],'#c5d0b4');if(w>=400)label('«Сосна»',4,3,-22,-13,'#c5d0b4',12);if(state.step<4){arrow([at(3.2,6.35),at(5.5,6.35)],'#b9c3a4',[4,4]);if(w>=440)label('колонна →',3.3,6.35,0,18,'#c5c6a5',11);}}
+    });
+    group(2,p=>{
+      const ravine=[at(7.7,3.8),at(7.4,4),at(7.1,4.35),at(6.7,4.4),at(6.4,4.8),at(6.1,4.95)];
+      chalk(ravine,'#c2c7ac',1.2,[],p);chalk(ravine.map((v,i)=>[v[0]+6+Math.sin(i)*3,v[1]+9]),'#bbc3a5',1,[],p);
+      for(let i=0;i<5;i++){if(p<i/5)break;const a=at(7.4-i*.26,4.1+i*.16);chalk([a,[a[0]+4,a[1]+7]],'#a7b596',.8);}
+      if(p>.5){ctx.save();ctx.globalAlpha*=state.step>=3?.28:1;ellipse(7,4,.09,.07,'#e1c493',[5,4]);label('?',7,4,-3,4,'#e1c493',15);ctx.restore();if(state.step<3){arrow([at(6.5,4.5),at(5.5,5.4)],'#d5bc8c',[4,5]);if(w>=440)label('сухое русло',6.3,4.65,-20,31,'#ccd0b8',11);}}
+    });
+    group(3,p=>{
+      const ridge=[at(6.1,2.7),at(6.4,2.5),at(6.65,2.9),at(6.95,2.65),at(7.3,2.95),at(7.65,2.75)];chalk(ridge,'#bdc9a8',1.4,[],p);
+      for(let i=0;i<7;i++){const a=at(6.25+i*.2,2.75+Math.sin(i*1.7)*.15);if(p>i/7)chalk([a,[a[0]-4,a[1]+10]],'#adb99a',.9);}
+      if(p>.35){ellipse(8,2,.043,.039,'#d7b698',[3,4],-.5);label('?',8,2,-3,4,'#d7b698',13);if(w>=440)label('разлом?',7.1,1.6,-4,-1,'#d7b698',12);}
+      if(p>.65){contact(6,5,'I',state.step>=5,state.step>=6);contact(7,4,'II',state.step>=5,false);if(state.step<5&&w>=440){label('22:16',6,5,14,9,'#d8c29b',11);label('22:16',7,4,14,9,'#d8c29b',11);}if(state.step<5){arrow([at(5.75,5.25),at(5.15,5.8)],'#d0b48a');arrow([at(6.8,4.3),at(6.3,4.8)],'#d0b48a');}}
+    });
+    group(4,p=>{
+      const bypass=[at(5.5,6.1),at(5.7,6.7),at(6,7),at(6.6,6.9),at(7,6)];arrow(bypass,'#d4cda2',[],p);
+      const bridge=at(6,6);chalk([[bridge[0]-9,bridge[1]-7],[bridge[0]-9,bridge[1]+7]],'#acb59b',1.7);chalk([[bridge[0]+9,bridge[1]-7],[bridge[0]+9,bridge[1]+7]],'#acb59b',1.7);cross(6,6,'#d3a68a',8);
+      if(w>=440&&p>.7){label('мост разрушен',6,6,15,-14,'#d8b49a',11);label('обход',5.7,7.3,-13,15,'#d1cba5',12);}
+    });
+    group(5,p=>{
+      if(p>.25){ellipse(4,3,.038,.045,'#d6b98b',[3,4]);label('?',4,3,13,5,'#dcc18d',15);}
+      if(p>.5){if(state.step<6)ellipse(6,5,.075,.075,'#cfb98e',[3,6]);ellipse(7,4,.085,.085,'#cfb98e',[3,6]);if(w>=440){label(state.step>=6?'5 мин без наблюдения':'3 мин без наблюдения',5.9,3.55,-6,-2,'#d5bb8c',11);if(state.step<6)label('посл. 22:16',5.8,5.5,-8,13,'#cbb78e',11);label('связь потеряна',3.1,2.3,-10,0,'#d6b98b',11);}}
+    });
+    group(6,p=>{
+      if(p>.2){cross(6,5,'#d9d4b8',9);if(w>=440)label('подтверждено',5.2,5.1,-15,21,'#d9d4b8',11);}
+      if(p>.5){const convoy=at(7,6);for(let i=0;i<3;i++){ctx.fillStyle='#cdd3ad';ctx.fillRect(convoy[0]-i*9,convoy[1]-4,6,8);}if(w>=440)label('колонна 22:21',6.5,6.5,-8,14,'#d2d6b8',11);}
+    });
+    ctx.shadowBlur=0;
+  }
+  function resize(){const d=Math.min(devicePixelRatio||1,2);const nw=canvas.clientWidth,nh=canvas.clientHeight;if(!nw||!nh)return;w=nw;h=nh;canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0);draw();}
+  function changeStep(delta){cancelAnimationFrame(raf);const prev=state.step;state.step=Math.max(0,Math.min(6,state.step+delta));state.selected=state.step;animation=!reduced&&state.step>prev?{step:state.step,p:0}:null;render();save();q('.rt-live').textContent=state.step?`Получено донесение ${state.step}. ${reports[state.step-1].from}. ${reports[state.step-1].text}`:'Чистый планшет. Донесений пока нет.';if(animation){const start=performance.now();const tick=now=>{if(disposed||!animation)return;animation.p=Math.min(1,(now-start)/650);draw();if(animation.p<1)raf=requestAnimationFrame(tick);else animation=null;};raf=requestAnimationFrame(tick);}}
+  q('.rt-next').addEventListener('click',()=>changeStep(1));q('.rt-back').addEventListener('click',()=>changeStep(-1));
+  restore(window.openai?.widgetState);render();resize();new ResizeObserver(resize).observe(canvas);
+  window.addEventListener('openai:set_globals',e=>{if(e.detail?.globals?.widgetState){cancelAnimationFrame(raf);animation=null;restore(e.detail.globals.widgetState);render();}});
+  window.addEventListener('pagehide',()=>{disposed=true;cancelAnimationFrame(raf);});
+  if(globalThis.Tweak){const tweak=new Tweak({container:root,onChange:()=>{draw();save();}});tweak.addSlider(design,'grid',{label:'Контраст разметки',min:8,max:40,unit:'%'});tweak.addSlider(design,'strokes',{label:'Плотность карандашных пометок',min:35,max:100,unit:'%'});tweak.addToggle(design,'annotations',{label:'Подписи на планшете'});}
+})();
+</script>

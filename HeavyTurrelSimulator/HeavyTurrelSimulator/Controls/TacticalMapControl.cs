@@ -6,20 +6,18 @@ using HeavyTurrelSimulator.ViewModels;
 
 namespace HeavyTurrelSimulator.Controls;
 
-public sealed class TacticalMapControl : FrameworkElement
+public sealed partial class TacticalMapControl : FrameworkElement
 {
-    private static readonly Brush MapBrush = new SolidColorBrush(Color.FromRgb(31, 36, 31));
-    private static readonly Brush MapAltBrush = new SolidColorBrush(Color.FromRgb(35, 41, 34));
-    private static readonly Pen MajorGridPen = CreatePen(Color.FromArgb(185, 138, 151, 132), 1.1);
+    private static readonly Brush MapBrush = new SolidColorBrush(Color.FromRgb(51, 65, 53));
+    private static readonly Pen MajorGridPen = CreatePen(Color.FromArgb(45, 202, 211, 170), 0.7);
     private static readonly Pen MinorGridPen = CreatePen(Color.FromArgb(105, 109, 134, 118), 0.7);
-    private static readonly Pen BorderPen = CreatePen(Color.FromRgb(183, 198, 173), 1.8);
+    private static readonly Pen BorderPen = CreatePen(Color.FromArgb(90, 177, 191, 148), 1);
     private static readonly Typeface LabelTypeface = new("Consolas");
     private static readonly Typeface StrongTypeface = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
 
     private GameSessionViewModel? _session;
     private double _zoom = 0.45;
     private Vector _offset;
-    private bool _viewportInitialized;
     private bool _isPanning;
     private Point _panMouseStart;
     private Vector _panOffsetStart;
@@ -34,10 +32,7 @@ public sealed class TacticalMapControl : FrameworkElement
         Loaded += (_, _) => FitMap();
         SizeChanged += (_, _) =>
         {
-            if (!_viewportInitialized)
-            {
-                FitMap();
-            }
+            FitMap();
         };
         DataContextChanged += OnDataContextChanged;
     }
@@ -50,19 +45,21 @@ public sealed class TacticalMapControl : FrameworkElement
         }
 
         var settings = _session.MapSettings;
-        _zoom = Math.Min(ActualWidth / settings.Width, ActualHeight / settings.Height) * 0.92;
+        // Keep coordinate labels and the viewport hint outside the playable grid.
+        var availableWidth = Math.Max(1, ActualWidth - 64);
+        var availableHeight = Math.Max(1, ActualHeight - 66);
+        _zoom = Math.Min(availableWidth / settings.Width, availableHeight / settings.Height);
         _zoom = Math.Clamp(_zoom, 0.12, 4.0);
         _offset = new Vector(
-            (ActualWidth - settings.Width * _zoom) / 2.0,
-            (ActualHeight - settings.Height * _zoom) / 2.0);
-        _viewportInitialized = true;
+            32 + (availableWidth - settings.Width * _zoom) / 2.0,
+            24 + (availableHeight - settings.Height * _zoom) / 2.0);
         InvalidateVisual();
     }
 
     protected override void OnRender(DrawingContext drawingContext)
     {
         base.OnRender(drawingContext);
-        drawingContext.DrawRectangle(new SolidColorBrush(Color.FromRgb(15, 18, 17)), null, new Rect(RenderSize));
+        drawingContext.DrawRectangle(MapBrush, null, new Rect(RenderSize));
         if (_session is null)
         {
             return;
@@ -70,6 +67,8 @@ public sealed class TacticalMapControl : FrameworkElement
 
         drawingContext.PushClip(new RectangleGeometry(new Rect(RenderSize)));
         DrawMap(drawingContext);
+        _annotationLabelBounds.Clear();
+        DrawBriefingFeatures(drawingContext);
         DrawImpacts(drawingContext);
         DrawConstructions(drawingContext);
         DrawIntersections(drawingContext);
@@ -210,7 +209,6 @@ public sealed class TacticalMapControl : FrameworkElement
             _session.SceneChanged += OnSceneChanged;
         }
 
-        _viewportInitialized = false;
         FitMap();
     }
 
@@ -223,20 +221,11 @@ public sealed class TacticalMapControl : FrameworkElement
         var mapRect = new Rect(topLeft, new Size(settings.Width * _zoom, settings.Height * _zoom));
         dc.DrawRectangle(MapBrush, null, mapRect);
 
-        for (var row = 0; row < settings.Rows; row++)
+        var lamp = new RadialGradientBrush(Color.FromArgb(35, 173, 180, 122), Colors.Transparent)
         {
-            for (var column = 0; column < settings.Columns; column++)
-            {
-                if ((row + column) % 2 == 0)
-                {
-                    var cellTopLeft = WorldToScreen(new Point(column * settings.MajorCellWorldSize, row * settings.MajorCellWorldSize));
-                    dc.DrawRectangle(
-                        MapAltBrush,
-                        null,
-                        new Rect(cellTopLeft, new Size(settings.MajorCellWorldSize * _zoom, settings.MajorCellWorldSize * _zoom)));
-                }
-            }
-        }
+            Center = new Point(.35, .3), GradientOrigin = new Point(.35, .3), RadiusX = .85, RadiusY = .9
+        };
+        dc.DrawRectangle(lamp, null, mapRect);
 
         for (var column = 0; column <= settings.Columns; column++)
         {
@@ -252,9 +241,20 @@ public sealed class TacticalMapControl : FrameworkElement
 
         dc.DrawRectangle(null, BorderPen, mapRect);
 
-        var labelSize = Math.Clamp(11 * Math.Sqrt(_zoom / 0.45), 9, 18);
+        var labelColor = Color.FromRgb(172, 188, 151);
+        for (var column = 0; column < settings.Columns; column++)
+        {
+            var x = WorldToScreen(new Point((column + .5) * settings.MajorCellWorldSize, 0)).X;
+            DrawText(dc, ColumnName(column), new Point(x - 4, topLeft.Y - 17), 10, labelColor, LabelTypeface);
+        }
         for (var row = 0; row < settings.Rows; row++)
         {
+            var y = WorldToScreen(new Point(0, (row + .5) * settings.MajorCellWorldSize)).Y;
+            DrawText(dc, (settings.Rows - 1 - row).ToString(), new Point(topLeft.X - 21, y - 6), 10, labelColor, LabelTypeface);
+            if (_zoom < .72)
+            {
+                continue;
+            }
             for (var column = 0; column < settings.Columns; column++)
             {
                 var coordinateRow = settings.Rows - 1 - row;
@@ -262,7 +262,7 @@ public sealed class TacticalMapControl : FrameworkElement
                 var labelPoint = WorldToScreen(new Point(
                     column * settings.MajorCellWorldSize + 6 / _zoom,
                     row * settings.MajorCellWorldSize + 4 / _zoom));
-                DrawText(dc, cellName, labelPoint, labelSize, Color.FromArgb(210, 210, 218, 202), LabelTypeface);
+                DrawText(dc, cellName, labelPoint, 11, Color.FromArgb(115, 193, 205, 164), LabelTypeface);
             }
         }
     }
@@ -397,53 +397,7 @@ public sealed class TacticalMapControl : FrameworkElement
 
     private void DrawMarker(DrawingContext dc, MapMarker marker)
     {
-        var tip = WorldToScreen(marker.Position);
-        if (marker.Type is MarkerType.FriendlyDeath or MarkerType.EnemyDeath)
-        {
-            var color = marker.Type == MarkerType.EnemyDeath ? Color.FromRgb(241, 77, 68) : Color.FromRgb(76, 157, 226);
-            var pen = new Pen(new SolidColorBrush(color), 3.2);
-            dc.DrawLine(pen, new Point(tip.X - 9, tip.Y - 9), new Point(tip.X + 9, tip.Y + 9));
-            dc.DrawLine(pen, new Point(tip.X + 9, tip.Y - 9), new Point(tip.X - 9, tip.Y + 9));
-            dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(150, color.R, color.G, color.B)), 1), tip, 13, 13);
-            return;
-        }
-
-        var colorValue = marker.Type switch
-        {
-            MarkerType.Enemy => Color.FromRgb(225, 68, 61),
-            MarkerType.Evacuation => Color.FromRgb(66, 194, 106),
-            MarkerType.Observer or MarkerType.Friendly => Color.FromRgb(64, 149, 225),
-            MarkerType.OwnGun => Color.FromRgb(75, 206, 216),
-            _ => Color.FromRgb(218, 220, 209)
-        };
-        var brush = new SolidColorBrush(colorValue);
-        var outline = new Pen(new SolidColorBrush(Color.FromArgb(235, 12, 18, 18)), 1.6);
-
-        var bodyCenter = new Point(tip.X, tip.Y - 17);
-        var triangle = new StreamGeometry();
-        using (var context = triangle.Open())
-        {
-            context.BeginFigure(tip, true, true);
-            context.LineTo(new Point(tip.X - 8, tip.Y - 12), true, false);
-            context.LineTo(new Point(tip.X + 8, tip.Y - 12), true, false);
-        }
-        triangle.Freeze();
-        dc.DrawGeometry(brush, outline, triangle);
-        dc.DrawEllipse(brush, outline, bodyCenter, marker.Type == MarkerType.OwnGun ? 14 : 12, marker.Type == MarkerType.OwnGun ? 14 : 12);
-
-        if (marker.Type == MarkerType.OwnGun)
-        {
-            var angle = _session!.TurretAzimuth * Math.PI / 180.0;
-            var direction = new Vector(Math.Sin(angle), -Math.Cos(angle));
-            dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(10, 40, 45)), 4), bodyCenter, bodyCenter + direction * 20);
-            DrawText(dc, "II", new Point(bodyCenter.X - 5.5, bodyCenter.Y - 8), 11, Color.FromRgb(6, 30, 33), StrongTypeface);
-        }
-        else
-        {
-            var label = marker.Number > 0 ? marker.Number.ToString() : marker.Type == MarkerType.Friendly ? "F" : "•";
-            var text = CreateText(label, 12, Color.FromRgb(12, 23, 25), StrongTypeface);
-            dc.DrawText(text, new Point(bodyCenter.X - text.Width / 2, bodyCenter.Y - text.Height / 2));
-        }
+        DrawPencilMarker(dc, marker);
     }
 
     private void DrawProjectiles(DrawingContext dc)

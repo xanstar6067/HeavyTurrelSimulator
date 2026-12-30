@@ -11,6 +11,9 @@ public sealed class SaveGameSnapshot
     public DateTimeOffset SavedAtUtc { get; init; } = DateTimeOffset.UtcNow;
     public double TurretAzimuth { get; init; }
     public double CalculationDistanceKm { get; init; }
+    // Additive fields: version-1 saves without a journal still load with an empty briefing.
+    public int ReceivedReportCount { get; init; }
+    public int SelectedReportNumber { get; init; }
     public List<MarkerSnapshot> Markers { get; init; } = [];
     public List<ConstructionSnapshot> Constructions { get; init; } = [];
     public List<WeaponSnapshot> Weapons { get; init; } = [];

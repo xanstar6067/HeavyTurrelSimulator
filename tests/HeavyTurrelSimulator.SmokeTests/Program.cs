@@ -1,0 +1,211 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text.Json;
+using System.Threading;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using HeavyTurrelSimulator;
+using HeavyTurrelSimulator.Models;
+using HeavyTurrelSimulator.Services;
+using HeavyTurrelSimulator.ViewModels;
+
+namespace HeavyTurrelSimulator.SmokeTests;
+
+internal static class Program
+{
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+        var bindings = new BindingFailures();
+        PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Warning;
+        PresentationTraceSources.DataBindingSource.Listeners.Add(bindings);
+        var store = new MemorySaveService();
+        var session = new GameSessionViewModel(new BallisticsService(), new SilentSound(), store);
+        MainWindow? window = null;
+        try
+        {
+            window = new MainWindow
+            {
+                ShowActivated = false,
+                ShowInTaskbar = false,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -10000,
+                Top = -10000
+            };
+            ((GameSessionViewModel)window.DataContext).StopSimulation();
+            window.DataContext = session;
+            window.Show();
+            Pump();
+            var output = Path.GetFullPath(args.FirstOrDefault() ?? "output/native-checks");
+            Directory.CreateDirectory(output);
+            Check(session.Scene.Markers.Count == 0 && session.Briefing.Reports.Count == 0, "New session starts with only the grid");
+            Capture(window, Path.Combine(output, "01-empty-table.png"));
+
+            Receive(session);
+            Check(session.Scene.Markers.Count == 2, "First report places the gun and observer");
+            Receive(session);
+            Check(session.Scene.Markers.All(marker => marker.Type != MarkerType.Enemy), "Approximate report does not invent an exact enemy marker");
+            Receive(session);
+            Check(session.Scene.Markers.Count(marker => marker.Type == MarkerType.Enemy) == 2, "Confirmed report places two combat targets");
+            Capture(window, Path.Combine(output, "02-confirmed-contacts.png"));
+            var countBeforeSelection = session.Scene.Markers.Count;
+            session.Briefing.SelectedReport = session.Briefing.Reports[0];
+            Pump();
+            Check(session.Briefing.Reports.Count == 3 && session.Scene.Markers.Count == countBeforeSelection,
+                "Selecting an old source does not roll back the map");
+
+            var gun = session.Scene.Markers.Single(marker => marker.Type == MarkerType.OwnGun);
+            var target = session.Scene.Markers.First(marker => marker.Type == MarkerType.Enemy);
+            var secondTarget = session.Scene.Markers.Last(marker => marker.Type == MarkerType.Enemy);
+            session.AddConstruction(ConstructionType.FiringLine, gun.Position, target.Position);
+            var station = session.Weapons[0];
+            station.LoadShellCommand.Execute(null);
+            WaitUntil(() => station.State.Phase == WeaponPhase.ShellLoaded, "Shell loading");
+            var charges = session.RecommendedCharges;
+            for (var index = 0; index < charges; index++)
+            {
+                station.AddPropellantCommand.Execute(null);
+                var expected = index + 1;
+                WaitUntil(() => station.State.Phase == WeaponPhase.Charged && station.State.PropellantCharges == expected, "Propellant loading");
+            }
+            station.AimCommand.Execute(null);
+            WaitUntil(() => station.State.Phase == WeaponPhase.Laid, "Turret aiming");
+            station.FireCommand.Execute(null);
+            Check(session.Scene.Projectiles.Count == 1, "Original fire command launches a projectile");
+            WaitUntil(() => target.IsDestroyed, "HE impact on a reported target");
+            Check(session.Scene.Markers.Count(marker => marker.Type == MarkerType.EnemyDeath) == 1 && station.State.Phase == WeaponPhase.Empty,
+                "Existing HE damage and weapon reset still work");
+
+            Receive(session);
+            Receive(session);
+            Check(session.Briefing.IsStale(secondTarget), "Lost radio contact changes the presentation of old observations");
+            Check(session.Briefing.Reports.SelectMany(report => report.Sketches).Any(sketch => sketch.Kind == ReportSketchKind.Ravine),
+                "Known terrain survives lost contact");
+            Capture(window, Path.Combine(output, "03-lost-contact.png"));
+            Receive(session);
+            Check(target.IsDestroyed && session.Briefing.IsStale(secondTarget), "Later reports neither revive killed targets nor refresh unobserved ones");
+            Check(!session.Briefing.ReceiveNextReportCommand.CanExecute(null), "End of briefing disables the receive action");
+
+            session.Briefing.SelectedReport = session.Briefing.Reports[0];
+            session.SaveAsync(false).GetAwaiter().GetResult();
+            var snapshot = store.Snapshot!;
+            Check(snapshot.ReceivedReportCount == 6 && snapshot.SelectedReportNumber == 1, "Save includes briefing progress and selection");
+            session.Briefing.Restore(0, 0);
+            session.Scene.Markers.Clear();
+            session.LoadAsync().GetAwaiter().GetResult();
+            Check(session.Briefing.Reports.Count == 6 && session.Briefing.SelectedReport?.Number == 1, "Loading restores the full journal and its selected source");
+            Check(session.Scene.Markers.Count == snapshot.Markers.Count && session.Scene.Markers.Any(marker => marker.IsDestroyed),
+                "Loading preserves combat state without duplicate report markers");
+            session.Briefing.SelectedReport = session.Briefing.Reports[^1];
+            session.ClearConstructionsCommand.Execute(null);
+            Check(session.Scene.Constructions.Count == 0 && session.Briefing.Reports.Count == 6, "Clearing measurements preserves radio annotations");
+            Capture(window, Path.Combine(output, "04-completed-journal.png"));
+
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            Pump();
+            var map = (FrameworkElement)window.FindName("TacticalMap");
+            Check(map.ActualWidth > 500 && map.ActualHeight > 180, "Tablet remains usable at the minimum window size");
+            Capture(window, Path.Combine(output, "05-minimum-window.png"));
+
+            var legacy = JsonSerializer.Deserialize<SaveGameSnapshot>("{\"FormatVersion\":1,\"Markers\":[],\"Weapons\":[]}")!;
+            Check(legacy.ReceivedReportCount == 0, "Old version-1 JSON defaults to an empty journal");
+            store.Snapshot = legacy;
+            session.LoadAsync().GetAwaiter().GetResult();
+            Check(!session.Briefing.HasReports && session.Scene.Markers.Count == 0, "Loading legacy state clears later briefing data");
+            Pump();
+            Check(bindings.Failures.Count == 0, "Native UI has no WPF binding errors");
+            Console.WriteLine($"PASS — native UI, report history, HE firing and saves. Screenshots: {output}");
+            return 0;
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            foreach (var error in bindings.Failures) Console.Error.WriteLine(error);
+            return 1;
+        }
+        finally
+        {
+            session.StopSimulation();
+            window?.Close();
+            application.Shutdown();
+        }
+    }
+
+    private static void Receive(GameSessionViewModel session)
+    {
+        session.Briefing.ReceiveNextReportCommand.Execute(null);
+        Pump();
+    }
+
+    private static void Capture(MainWindow window, string path)
+    {
+        window.UpdateLayout();
+        Pump();
+        var visual = (FrameworkElement)window.Content;
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(visual.ActualWidth), (int)Math.Ceiling(visual.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var stream = File.Create(path);
+        encoder.Save(stream);
+    }
+
+    private static void WaitUntil(Func<bool> condition, string operation)
+    {
+        var watch = Stopwatch.StartNew();
+        while (!condition())
+        {
+            if (watch.Elapsed > TimeSpan.FromSeconds(10)) throw new InvalidOperationException($"Timed out: {operation}");
+            Pump();
+            Thread.Sleep(10);
+        }
+        Pump();
+    }
+
+    private static void Pump()
+    {
+        var frame = new DispatcherFrame();
+        Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));
+        Dispatcher.PushFrame(frame);
+    }
+
+    private static void Check(bool success, string message)
+    {
+        if (!success) throw new InvalidOperationException(message);
+        Console.WriteLine($"OK — {message}");
+    }
+
+    private sealed class MemorySaveService : IGameSaveService
+    {
+        public SaveGameSnapshot? Snapshot { get; set; }
+        public string SavePath => "in-memory";
+        public bool HasSave => Snapshot is not null;
+        public Task SaveAsync(SaveGameSnapshot snapshot, CancellationToken cancellationToken = default)
+        {
+            Snapshot = snapshot;
+            return Task.CompletedTask;
+        }
+        public Task<SaveGameSnapshot?> LoadAsync(CancellationToken cancellationToken = default) => Task.FromResult(Snapshot);
+    }
+
+    private sealed class SilentSound : ISoundService
+    {
+        public bool IsEnabled { get; set; }
+        public void Play(SoundCue cue) { }
+    }
+
+    private sealed class BindingFailures : TraceListener
+    {
+        public List<string> Failures { get; } = [];
+        public override void Write(string? message) { }
+        public override void WriteLine(string? message)
+        {
+            if (!string.IsNullOrWhiteSpace(message)) Failures.Add(message);
+        }
+    }
+}

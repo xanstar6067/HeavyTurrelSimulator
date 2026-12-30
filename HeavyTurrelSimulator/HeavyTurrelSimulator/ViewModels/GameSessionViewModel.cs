@@ -24,7 +24,7 @@ public sealed class GameSessionViewModel : ObservableObject
     private MapConstruction? _firingSolution;
     private double _calculationDistanceKm;
     private double _turretAzimuth;
-    private string _statusMessage = "Красная линейка: укажите начало и цель двумя щелчками";
+    private string _statusMessage = "Планшет подготовлен. Примите первое донесение в журнале справа.";
     private bool _soundEnabled = true;
 
     public GameSessionViewModel(
@@ -59,7 +59,9 @@ public sealed class GameSessionViewModel : ObservableObject
         QuickSaveCommand = new AsyncRelayCommand(_ => SaveAsync(false));
         QuickLoadCommand = new AsyncRelayCommand(_ => LoadAsync());
 
-        SeedTestScene();
+        Briefing = new BattleBriefingViewModel(MapSettings);
+        Briefing.PresentationChanged += (_, _) => SceneChanged?.Invoke(this, EventArgs.Empty);
+        Briefing.ReportReceived += ReceiveReport;
 
         _simulationTimer = new DispatcherTimer(DispatcherPriority.Render)
         {
@@ -73,6 +75,7 @@ public sealed class GameSessionViewModel : ObservableObject
 
     public MapSettings MapSettings { get; } = new();
     public GameScene Scene { get; } = new();
+    public BattleBriefingViewModel Briefing { get; }
     public ObservableCollection<WeaponStationViewModel> Weapons { get; }
     public IReadOnlyList<MarkerOption> MarkerOptions { get; }
 
@@ -532,7 +535,7 @@ public sealed class GameSessionViewModel : ObservableObject
         {
             Position = projectile.Target,
             Shell = projectile.Shell,
-            RevealRadiusWorld = 3 * MapSettings.MajorCellWorldSize
+            RevealRadiusWorld = 1.5 * MapSettings.MajorCellWorldSize
         });
 
         if (projectile.Shell == ShellType.HE)
@@ -561,7 +564,7 @@ public sealed class GameSessionViewModel : ObservableObject
         }
         else
         {
-            StatusMessage = "STAR раскрыл район в радиусе трёх больших клеток";
+            StatusMessage = "STAR раскрыл район диаметром три большие клетки";
             _sound.Play(SoundCue.StarImpact);
         }
 
@@ -574,6 +577,8 @@ public sealed class GameSessionViewModel : ObservableObject
         {
             TurretAzimuth = TurretAzimuth,
             CalculationDistanceKm = CalculationDistanceKm,
+            ReceivedReportCount = Briefing.Reports.Count,
+            SelectedReportNumber = Briefing.SelectedReport?.Number ?? 0,
             Markers = Scene.Markers.Select(marker => new MarkerSnapshot(
                 marker.Id,
                 marker.Type,
@@ -645,31 +650,38 @@ public sealed class GameSessionViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(FiringSolutionLabel));
+        Briefing.Restore(snapshot.ReceivedReportCount, snapshot.SelectedReportNumber);
         SceneChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private void SeedTestScene()
+    private void ReceiveReport(BattleReport report)
     {
-        Scene.Markers.Add(new MapMarker
+        foreach (var marker in report.Markers)
         {
-            Id = Guid.NewGuid(),
-            Type = MarkerType.OwnGun,
-            Position = new Point(1050, 650)
-        });
-        Scene.Markers.Add(new MapMarker
-        {
-            Id = Guid.NewGuid(),
-            Type = MarkerType.Enemy,
-            Number = 1,
-            Position = new Point(1550, 450)
-        });
-        Scene.Markers.Add(new MapMarker
-        {
-            Id = Guid.NewGuid(),
-            Type = MarkerType.Observer,
-            Number = 1,
-            Position = new Point(850, 350)
-        });
+            if (Scene.Markers.Any(existing => existing.Id == marker.Id))
+            {
+                continue;
+            }
+            // Do not relocate a gun placed manually before the first report.
+            if (marker.Type == MarkerType.OwnGun && Scene.Markers.Any(existing => existing.Type == MarkerType.OwnGun))
+            {
+                continue;
+            }
+            var number = marker.Number > 0 ? GetAvailableNumber(marker.Type) : 0;
+            if (marker.Number > 0 && number == 0)
+            {
+                continue;
+            }
+            Scene.Markers.Add(new MapMarker
+            {
+                Id = marker.Id,
+                Type = marker.Type,
+                Number = number,
+                Position = marker.Position
+            });
+        }
+        StatusMessage = $"{report.Time} / {report.Sender}: {report.Title}";
+        NotifySceneChangedAndAutosave();
     }
 
     private void NotifySceneChangedAndAutosave()
