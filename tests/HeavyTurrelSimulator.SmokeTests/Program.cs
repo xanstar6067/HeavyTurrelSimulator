@@ -25,7 +25,8 @@ internal static class Program
         PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Warning;
         PresentationTraceSources.DataBindingSource.Listeners.Add(bindings);
         var store = new MemorySaveService();
-        var session = new GameSessionViewModel(new BallisticsService(), new SilentSound(), store);
+        var sound = new RecordingSound();
+        var session = new GameSessionViewModel(new BallisticsService(), sound, store);
         MainWindow? window = null;
         try
         {
@@ -51,8 +52,13 @@ internal static class Program
             WaitUntil(() => printer.PrintedCharacters >= 99, "Print head advances");
             Check(printer.IsPrinting, "Incoming order prints progressively");
             Capture(window, Path.Combine(output, "07-printing.png"));
+            Check(sound.Cues.Count(c => c == SoundCue.TeleprinterStrike) > 50 &&
+                sound.Cues.Count(c => c == SoundCue.CarriageReturn) >= 2, "Printing plays strikes and carriage returns");
+            sound.Cues.Clear();
             ((System.Windows.Controls.Button)printer.FindName("Receive")).RaiseEvent(
                 new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            Pump();
+            Check(sound.Cues.Count == 0, "Skipping does not play the remaining characters");
             Check(!printer.IsPrinting && session.Briefing.Reports.Count == 1, "Fast finish does not receive another report");
             Check(session.Scene.Markers.Count == 4, "First report places the gun and observer");
             Check(session.Briefing.Reports[0].Text.Contains("НП-1 «Сосна» — H7"), "HQ gives observer coordinates");
@@ -128,6 +134,7 @@ internal static class Program
             var snapshot = store.Snapshot!;
             store.Snapshot = JsonSerializer.Deserialize<SaveGameSnapshot>(JsonSerializer.Serialize(snapshot));
             Check(snapshot.ReceivedReportCount == 6 && snapshot.SelectedReportNumber == 1, "Save includes briefing progress and selection");
+            sound.Cues.Clear();
             session.Briefing.Restore(0, 0);
             session.Scene.Markers.Clear();
             session.LoadAsync().GetAwaiter().GetResult();
@@ -139,6 +146,7 @@ internal static class Program
             var next = (System.Windows.Controls.Button)printer.FindName("Next");
             next.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             Check(session.Briefing.SelectedReport?.Number == 2 && !printer.IsPrinting, "Tape navigation selects an archived report");
+            Check(sound.Cues.Count == 0, "Restoring and browsing the tape are silent");
             session.Briefing.SelectedReport = session.Briefing.Reports[^1];
             session.ClearConstructionsCommand.Execute(null);
             Check(session.Scene.Constructions.Count == 0 && session.Briefing.Reports.Count == 6, "Clearing measurements preserves radio annotations");
@@ -232,10 +240,11 @@ internal static class Program
         public Task<SaveGameSnapshot?> LoadAsync(CancellationToken cancellationToken = default) => Task.FromResult(Snapshot);
     }
 
-    private sealed class SilentSound : ISoundService
+    private sealed class RecordingSound : ISoundService
     {
         public bool IsEnabled { get; set; }
-        public void Play(SoundCue cue) { }
+        public List<SoundCue> Cues { get; } = [];
+        public void Play(SoundCue cue) => Cues.Add(cue);
     }
 
     private sealed class BindingFailures : TraceListener

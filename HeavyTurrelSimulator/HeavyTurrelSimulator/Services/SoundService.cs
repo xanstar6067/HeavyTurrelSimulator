@@ -15,7 +15,9 @@ public enum SoundCue
     Fire,
     HighExplosiveImpact,
     StarImpact,
-    Error
+    Error,
+    TeleprinterStrike,
+    CarriageReturn
 }
 
 public interface ISoundService
@@ -45,12 +47,39 @@ public sealed class WpfSoundService : ISoundService
 
     private readonly List<MediaPlayer> _activePlayers = [];
 
+    // A letter arrives every 34 ms. Keep both hammers open so their tails can overlap.
+    private readonly MediaPlayer?[] _strikes =
+        [OpenClip("teleprinter-strike-a.wav"), OpenClip("teleprinter-strike-b.wav")];
+    private readonly MediaPlayer? _return = OpenClip("teleprinter-return.wav");
+    private int _nextStrike;
+
     public bool IsEnabled { get; set; } = true;
+
+    private static MediaPlayer? OpenClip(string name)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Assets", "Sounds", name);
+        if (!File.Exists(path)) return null;
+        var player = new MediaPlayer();
+        player.Open(new Uri(path));
+        return player;
+    }
 
     public void Play(SoundCue cue)
     {
         if (!IsEnabled)
         {
+            return;
+        }
+
+        if (cue is SoundCue.TeleprinterStrike or SoundCue.CarriageReturn)
+        {
+            var player = cue == SoundCue.CarriageReturn ? _return : _strikes[_nextStrike];
+            if (cue == SoundCue.TeleprinterStrike) _nextStrike = 1 - _nextStrike;
+            if (player != null)
+            {
+                player.Position = TimeSpan.Zero;
+                player.Play();
+            }
             return;
         }
 

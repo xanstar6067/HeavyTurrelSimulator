@@ -59,7 +59,7 @@ public sealed class GameSessionViewModel : ObservableObject
         QuickSaveCommand = new AsyncRelayCommand(_ => SaveAsync(false));
         QuickLoadCommand = new AsyncRelayCommand(_ => LoadAsync());
 
-        Briefing = new BattleBriefingViewModel(MapSettings);
+        Briefing = new BattleBriefingViewModel(MapSettings, sound);
         Briefing.PresentationChanged += (_, _) => SceneChanged?.Invoke(this, EventArgs.Empty);
         Briefing.ReportReceived += ReceiveReport;
         EnsureTargets();

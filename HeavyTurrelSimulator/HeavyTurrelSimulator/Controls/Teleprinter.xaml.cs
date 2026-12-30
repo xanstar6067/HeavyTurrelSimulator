@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using HeavyTurrelSimulator.Models;
+using HeavyTurrelSimulator.Services;
 using HeavyTurrelSimulator.ViewModels;
 
 namespace HeavyTurrelSimulator.Controls;
@@ -146,13 +147,23 @@ public partial class Teleprinter : UserControl
     private void PrintCharacter(object? sender, EventArgs e)
     {
         if (_printing == null) return;
-        _position++;
+        if (_position == _message.Length)
+        {
+            _briefing?.Sound.Play(SoundCue.CarriageReturn);
+            Finish();
+            return;
+        }
+
+        char glyph = _message[_position++];
+        bool returning = glyph == '\n' && _position > 1 && _message[_position - 2] != '\n';
+        if (returning) _briefing?.Sound.Play(SoundCue.CarriageReturn);
+        else if (!char.IsWhiteSpace(glyph)) _briefing?.Sound.Play(SoundCue.TeleprinterStrike);
+
         _printing.Text = _message[.._position];
         int column = _position - _message.LastIndexOf('\n', _position - 1) - 1;
         Canvas.SetLeft(Carriage, 18 + column * 7.15);
-        _timer.Interval = TimeSpan.FromMilliseconds(column == 0 ? 115 : 34);
+        _timer.Interval = TimeSpan.FromMilliseconds(returning ? 220 : column == 0 ? 115 : 34);
         if (column <= 1) Feed.ScrollToEnd();
-        if (_position == _message.Length) Finish();
     }
 
     private void Finish()

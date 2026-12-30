@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using HeavyTurrelSimulator.Infrastructure;
 using HeavyTurrelSimulator.Models;
+using HeavyTurrelSimulator.Services;
 
 namespace HeavyTurrelSimulator.ViewModels;
 
@@ -12,8 +13,11 @@ public sealed class BattleBriefingViewModel : ObservableObject
     private readonly IReadOnlyList<BattleReport> _catalog;
     private BattleReport? _selectedReport;
 
-    public BattleBriefingViewModel(MapSettings settings)
+    internal ISoundService Sound { get; }
+
+    public BattleBriefingViewModel(MapSettings settings, ISoundService sound)
     {
+        Sound = sound;
         (_catalog, Targets) = CreateReports(settings);
         ReceiveNextReportCommand = new RelayCommand(_ => ReceiveNextReport(), _ => Reports.Count < _catalog.Count);
     }
