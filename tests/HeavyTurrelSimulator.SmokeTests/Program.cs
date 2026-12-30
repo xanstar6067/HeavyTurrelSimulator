@@ -78,8 +78,10 @@ internal static class Program
             var target = session.Scene.Markers.First(marker => marker.Type == MarkerType.Enemy);
             var secondTarget = session.Scene.Markers.Last(marker => marker.Type == MarkerType.Enemy);
             session.AddMarker(target.Position);
+            Check(sound.Cues.Last() == SoundCue.MarkerPlaced, "Marker has a short pencil stroke");
             var annotation = session.Scene.Markers.Last();
             session.AddConstruction(ConstructionType.FiringLine, gun.Position, target.Position);
+            Check(sound.Cues.Last() == SoundCue.LineDrawn, "Firing line uses the pencil");
             var input = (System.Windows.Controls.TextBox)window.FindName("RangeInput");
             var measured = session.CalculationDistanceKm;
             void EditRange(string? text)
@@ -191,6 +193,27 @@ internal static class Program
             session.LoadAsync().GetAwaiter().GetResult();
             Check(!session.Briefing.HasReports && session.Scene.Markers.All(m => session.Briefing.IsTarget(m.Id)), "Loading legacy state clears later briefing data");
             Pump();
+            sound.Cues.Clear();
+            for (int i = 0; i < 3; i++)
+                map.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, 120)
+                    { RoutedEvent = Mouse.MouseWheelEvent });
+            Check(sound.Cues.SequenceEqual(new[] { SoundCue.PaperMoved }), "One rustle for a burst of zoom events");
+            void MapClick(MouseButton button) =>
+                map.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, button)
+                    { RoutedEvent = Mouse.MouseDownEvent });
+            sound.Cues.Clear();
+            session.SelectToolCommand.Execute("ReferenceLine");
+            MapClick(MouseButton.Left);
+            MapClick(MouseButton.Right);
+            Check(sound.Cues.SequenceEqual(new[] { SoundCue.PencilTouch }), "Cancelled draft only touches the paper");
+            session.AddConstruction(ConstructionType.ReferenceLine, new Point(), new Point(50, 0));
+            Check(sound.Cues.Last() == SoundCue.LineDrawn, "Azimuth uses the pencil");
+            sound.Cues.Clear();
+            session.SelectToolCommand.Execute("Radius");
+            MapClick(MouseButton.Left);
+            session.AddConstruction(ConstructionType.Radius, new Point(), new Point(50, 0));
+            Check(sound.Cues.SequenceEqual(new[] { SoundCue.CompassPin, SoundCue.CircleDrawn }),
+                "Compass plants the pin before sweeping the circle");
             sound.Impacts.Clear();
             void Launch(ShellType shell, double km)
             {

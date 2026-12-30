@@ -21,6 +21,8 @@ public sealed partial class TacticalMapControl : FrameworkElement
     private bool _isPanning;
     private Point _panMouseStart;
     private Vector _panOffsetStart;
+    private Point _lastPaperPosition;
+    private long _nextRustle;
     private Point _mouseScreen;
     private Point? _draftStart;
 
@@ -80,6 +82,15 @@ public sealed partial class TacticalMapControl : FrameworkElement
         drawingContext.Pop();
     }
 
+    private void RustlePaper()
+    {
+        // A single wheel gesture or drag emits many mouse events.
+        var now = Environment.TickCount64;
+        if (now < _nextRustle) return;
+        _nextRustle = now + 450;
+        _session?.RustleMap();
+    }
+
     protected override void OnMouseWheel(MouseWheelEventArgs e)
     {
         if (_session is null)
@@ -90,7 +101,9 @@ public sealed partial class TacticalMapControl : FrameworkElement
         var screen = e.GetPosition(this);
         var world = ScreenToWorld(screen);
         var factor = e.Delta > 0 ? 1.16 : 1.0 / 1.16;
-        _zoom = Math.Clamp(_zoom * factor, 0.12, 4.0);
+        var newZoom = Math.Clamp(_zoom * factor, 0.12, 4.0);
+        if (newZoom != _zoom) RustlePaper();
+        _zoom = newZoom;
         _offset = new Vector(screen.X - world.X * _zoom, screen.Y - world.Y * _zoom);
         InvalidateVisual();
         e.Handled = true;
@@ -102,7 +115,7 @@ public sealed partial class TacticalMapControl : FrameworkElement
         if (e.ChangedButton == MouseButton.Middle)
         {
             _isPanning = true;
-            _panMouseStart = e.GetPosition(this);
+            _panMouseStart = _lastPaperPosition = e.GetPosition(this);
             _panOffsetStart = _offset;
             CaptureMouse();
             Cursor = Cursors.ScrollAll;
@@ -133,6 +146,7 @@ public sealed partial class TacticalMapControl : FrameworkElement
         if (_draftStart is null)
         {
             _draftStart = world;
+            _session.TouchMapTool();
             InvalidateVisual();
             return;
         }
@@ -167,6 +181,11 @@ public sealed partial class TacticalMapControl : FrameworkElement
         {
             var movement = _mouseScreen - _panMouseStart;
             _offset = _panOffsetStart + movement;
+            if ((_mouseScreen - _lastPaperPosition).Length >= 6)
+            {
+                _lastPaperPosition = _mouseScreen;
+                RustlePaper();
+            }
         }
 
         InvalidateVisual();
@@ -191,7 +210,9 @@ public sealed partial class TacticalMapControl : FrameworkElement
         }
         else if (e.Key == Key.F)
         {
+            var previous = (_zoom, _offset);
             FitMap();
+            if (previous != (_zoom, _offset)) RustlePaper();
             e.Handled = true;
         }
     }

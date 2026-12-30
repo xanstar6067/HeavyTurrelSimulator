@@ -193,6 +193,11 @@ public sealed class GameSessionViewModel : ObservableObject
         }
     }
 
+    internal void RustleMap() => _sound.Play(SoundCue.PaperMoved);
+
+    internal void TouchMapTool() =>
+        _sound.Play(SelectedTool == MapTool.Radius ? SoundCue.CompassPin : SoundCue.PencilTouch);
+
     public void AddMarker(Point worldPosition)
     {
         var type = SelectedMarkerOption.Value;
@@ -255,7 +260,7 @@ public sealed class GameSessionViewModel : ObservableObject
                 : "Вспомогательная линия добавлена";
         }
 
-        _sound.Play(SoundCue.ConstructionPlaced);
+        _sound.Play(type == ConstructionType.Radius ? SoundCue.CircleDrawn : SoundCue.LineDrawn);
         NotifySceneChangedAndAutosave();
     }
 

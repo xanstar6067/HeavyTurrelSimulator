@@ -34,10 +34,12 @@ Impact sounds are mono 48 kHz PCM edited from original Sound effects. The listen
 | 5 to under 12 km | `he-impact-mid.wav` | `star-impact-mid.wav` |
 | 12 km and beyond | `he-impact-far.wav` | `star-impact-far.wav` |
 
-Optional effects below fall back to Windows development cues.
+Map tools use mono 48 kHz PCM edited from original Sound foley. Missing clips stay silent.
 
-- `marker.wav`
-- `construction.wav`
-- `error.wav`
+- `map-paper-a.wav` and `map-paper-b.wav` alternate when dragging, zooming or fitting the sheet. Rustles are spaced at least 450 ms apart.
+- `map-mark.wav` accompanies a marker. `map-pencil.wav` touches down at the start of a line and `map-line.wav` plays when the firing line or azimuth is committed.
+- `map-pin.wav` plants the compass point and `map-circle.wav` draws the circle. Cancelling a draft skips the final stroke.
+
+The optional `error.wav` falls back to the Windows error sound.
 
 WAV is recommended for short effects. `WpfSoundService` also uses `MediaPlayer`, so supported Windows media formats can be mapped later without coupling gameplay code to the audio implementation.

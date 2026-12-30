@@ -10,7 +10,11 @@ namespace HeavyTurrelSimulator.Services;
 public enum SoundCue
 {
     MarkerPlaced,
-    ConstructionPlaced,
+    PencilTouch,
+    LineDrawn,
+    CompassPin,
+    CircleDrawn,
+    PaperMoved,
     LoadShell,
     LoadPropellant,
     Traverse,
@@ -56,8 +60,6 @@ public sealed class WpfSoundService : ISoundService
 {
     private readonly Dictionary<SoundCue, string> _assetNames = new()
     {
-        [SoundCue.MarkerPlaced] = "marker.wav",
-        [SoundCue.ConstructionPlaced] = "construction.wav",
         [SoundCue.LoadShell] = "shell-load.wav",
         [SoundCue.LoadPropellant] = "propellant-load.wav",
         [SoundCue.Fire] = "cannon-fire.wav",
@@ -69,8 +71,15 @@ public sealed class WpfSoundService : ISoundService
     // A letter arrives every 34 ms. Keep both hammers open so their tails can overlap.
     private readonly MediaPlayer?[] _strikes =
         [OpenClip("teleprinter-strike-a.wav"), OpenClip("teleprinter-strike-b.wav")];
+    private readonly MediaPlayer?[] _paper = [OpenClip("map-paper-a.wav"), OpenClip("map-paper-b.wav")];
+    private int _nextPaper;
     private readonly Dictionary<SoundCue, MediaPlayer?> _mechanisms = new()
     {
+        [SoundCue.MarkerPlaced] = OpenClip("map-mark.wav"),
+        [SoundCue.PencilTouch] = OpenClip("map-pencil.wav"),
+        [SoundCue.LineDrawn] = OpenClip("map-line.wav"),
+        [SoundCue.CompassPin] = OpenClip("map-pin.wav"),
+        [SoundCue.CircleDrawn] = OpenClip("map-circle.wav"),
         [SoundCue.CarriageReturn] = OpenClip("teleprinter-return.wav"),
         [SoundCue.SelectStar] = OpenClip("panel-toggle-on.wav"),
         [SoundCue.SelectHighExplosive] = OpenClip("panel-toggle-off.wav"),
@@ -97,6 +106,7 @@ public sealed class WpfSoundService : ISoundService
             _interior.Stop();
             foreach (var player in _mechanisms.Values) player?.Stop();
             foreach (var player in _strikes) player?.Stop();
+            foreach (var player in _paper) player?.Stop();
             foreach (var player in _activePlayers.ToArray()) DisposePlayer(player);
         }
     }
@@ -114,6 +124,13 @@ public sealed class WpfSoundService : ISoundService
     {
         if (!IsEnabled)
         {
+            return;
+        }
+
+        if (cue == SoundCue.PaperMoved)
+        {
+            Restart(_paper[_nextPaper]);
+            _nextPaper = 1 - _nextPaper;
             return;
         }
 
@@ -138,22 +155,7 @@ public sealed class WpfSoundService : ISoundService
             return;
         }
 
-        // Avoid a second Windows chime over the physical button if no action asset exists.
-        if (cue is SoundCue.LoadShell or SoundCue.LoadPropellant or SoundCue.Fire)
-            return;
-
-        // Audible placeholders make the integration testable before final assets arrive.
-        _ = Task.Run(() =>
-        {
-            if (cue == SoundCue.Error)
-            {
-                SystemSounds.Hand.Play();
-            }
-            else
-            {
-                SystemSounds.Asterisk.Play();
-            }
-        });
+        if (cue == SoundCue.Error) _ = Task.Run(SystemSounds.Hand.Play);
     }
 
     private static void Restart(MediaPlayer? player)
