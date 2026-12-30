@@ -86,41 +86,123 @@
                 </Grid>
             </ControlTemplate></Setter.Value></Setter>
         </Style>
+        <LinearGradientBrush x:Key="Brass" StartPoint="0,0" EndPoint="0.15,1">
+            <GradientStop Color="#92764D" Offset="0"/>
+            <GradientStop Color="#E2C58C" Offset=".28"/>
+            <GradientStop Color="#BEA36E" Offset=".68"/>
+            <GradientStop Color="#907647" Offset="1"/>
+        </LinearGradientBrush>
+        <Style x:Key="Engraved" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="#F1E8CC"/>
+            <Setter Property="Effect"><Setter.Value>
+                <DropShadowEffect BlurRadius="1" Direction="90" ShadowDepth="1.2" Color="#080B08" Opacity=".95"/>
+            </Setter.Value></Setter>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextWrapping" Value="NoWrap"/>
+        </Style>
+        <Style x:Key="Plunger" TargetType="Button">
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="Foreground" Value="#FFF2D4"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="3"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <controls:Instrument x:Name="Cap" Kind="Key"/>
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#FFD280"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Cap" Property="Value" Value="1"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".6"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <DataTemplate x:Key="WeaponTemplate">
-            <Border Padding="14,10" Margin="8,0,0,0" BorderBrush="#4E5746" BorderThickness="1" Background="#252D24">
-                <StackPanel>
-                    <Grid Margin="0,0,0,7">
-                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding State.Name}" Foreground="#D4BF8B" FontFamily="Consolas" FontSize="14" />
-                        <TextBlock Grid.Column="1" Text="{Binding State.Elevation, StringFormat={}{0:0.00}°}" Foreground="#D6D9BD" FontFamily="Consolas" FontSize="15" />
+            <Grid Margin="3,0">
+                <controls:Instrument Kind="Panel" Value="{Binding Index}"/>
+                <Grid Margin="15,5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="27"/><RowDefinition/><RowDefinition Height="25"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.25*" MaxWidth="166"/><ColumnDefinition Width="2*" MinWidth="177"/><ColumnDefinition Width="0.85*" MinWidth="72"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{StaticResource Brass}" BorderBrush="#292920" BorderThickness="1" Padding="9,1" CornerRadius="2" HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding State.Name}" Style="{StaticResource Engraved}" Foreground="#312816" FontWeight="Bold" FontSize="14">
+                            <TextBlock.Effect><DropShadowEffect Color="#FFF1C6" Direction="270" ShadowDepth="1" BlurRadius="0" Opacity=".65"/></TextBlock.Effect>
+                        </TextBlock>
+                    </Border>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center">
+                        <controls:Instrument Kind="Lamp" Value="{Binding Indicator}" Width="21" Height="21"/>
+                        <TextBlock Text="{Binding PhaseLabel}" Style="{StaticResource Engraved}" Margin="6,0,0,0"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{Binding State.PropellantCharges, StringFormat=ЗАРЯД {0}}" Style="{StaticResource Engraved}"/>
+                    <Grid Grid.Row="1">
+                        <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="19"/></Grid.RowDefinitions>
+                        <controls:Instrument Kind="Elevation" Value="{Binding State.Elevation}" ToolTip="Угол подъёма ствола от 0 до 60°"/>
+                        <TextBlock Grid.Row="1" Text="{Binding State.Elevation, StringFormat=ПОДЪЁМ  {0:0.00}°}" Style="{StaticResource Engraved}" FontSize="11"/>
                     </Grid>
-                    <Grid Margin="0,0,0,6">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="70" /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
-                        <ComboBox ItemsSource="{Binding ShellTypes}" SelectedItem="{Binding SelectedShell}" Margin="0,0,6,0" />
-                        <Button Grid.Column="1" Command="{Binding LoadShellCommand}" Content="1 · СНАРЯД" FontSize="11" Margin="0,0,6,0" Padding="6,5" />
-                        <Button Grid.Column="2" Command="{Binding AddPropellantCommand}" Content="2 · + БРИКЕТ" FontSize="11" Padding="6,5" />
+                    <Grid Grid.Row="1" Grid.Column="1" Margin="4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="47"/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                        <ToggleButton IsChecked="{Binding IsStar}" IsEnabled="{Binding CanSelectShell}" Cursor="Hand"
+                                      AutomationProperties.Name="Тип снаряда" ToolTip="ФГ — фугасный (HE)     ОСВ — осветительный (STAR)">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Grid Background="Transparent">
+                                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="62"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="He" Text="ФГ" Style="{StaticResource Engraved}" FontSize="14" Foreground="#FFE09B" FontWeight="Bold"/>
+                                        <controls:Instrument x:Name="Lever" Grid.Column="1" Kind="Selector"/>
+                                        <TextBlock x:Name="Star" Grid.Column="2" Text="ОСВ" Style="{StaticResource Engraved}" FontSize="14" Foreground="#B4BCAD"/>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Lever" Property="Value" Value="1"/>
+                                            <Setter TargetName="He" Property="Foreground" Value="#B4BCAD"/>
+                                            <Setter TargetName="Star" Property="Foreground" Value="#FFE09B"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+                        <UniformGrid Grid.Row="1" Columns="2">
+                            <Button Command="{Binding LoadShellCommand}" Content="СНАРЯД" Style="{StaticResource Plunger}"/>
+                            <Button Command="{Binding AddPropellantCommand}" Content="+ БРИКЕТ" Style="{StaticResource Plunger}"/>
+                        </UniformGrid>
+                        <Button Grid.Row="2" Command="{Binding AimCommand}" Content="РАСЧЁТ  •  НАВЕСТИ" Style="{StaticResource Plunger}"/>
                     </Grid>
-                    <Grid Margin="0,0,0,5">
-                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <TextBlock Text="ПОРОХОВОЙ ЗАРЯД" Foreground="{StaticResource MutedBrush}" FontFamily="Consolas" FontSize="10" />
-                        <TextBlock Grid.Column="1" Text="{Binding State.PropellantCharges, StringFormat={}{0}/6}" Foreground="#D8C99F" FontFamily="Consolas" FontSize="11" />
+                    <Grid Grid.Row="1" Grid.Column="2">
+                        <Grid.RowDefinitions><RowDefinition Height="23"/><RowDefinition/><RowDefinition Height="20"/></Grid.RowDefinitions>
+                        <controls:Instrument Kind="Charges" Value="{Binding State.PropellantCharges}" MaxWidth="110"/>
+                        <Button Grid.Row="1" Command="{Binding FireCommand}" Cursor="Hand" AutomationProperties.Name="Огонь" MaxWidth="80" MaxHeight="80">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <controls:Instrument x:Name="TriggerCap" Kind="Fire"/>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="TriggerCap" Property="Value" Value="1"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                        <TextBlock Grid.Row="2" Text="ОГОНЬ" Style="{StaticResource Engraved}" FontSize="14" FontWeight="Bold"/>
                     </Grid>
-                    <ProgressBar Height="3" Minimum="0" Maximum="6" Value="{Binding State.PropellantCharges}"
-                                 Foreground="#B9A572" Background="#182019" BorderThickness="0" Margin="0,0,0,6" />
-                    <TextBlock Text="{Binding State.Status}" Foreground="#BEC5AC" FontSize="11" MinHeight="28" />
-                    <TextBlock Text="{Binding CalculationLabel}" FontFamily="Consolas" FontSize="10" MinHeight="26" Margin="0,1,0,5">
-                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#D2A791" />
-                            <Style.Triggers><DataTrigger Binding="{Binding CalculationIsPossible}" Value="True"><Setter Property="Foreground" Value="#C5D2A9" /></DataTrigger></Style.Triggers>
-                        </Style></TextBlock.Style>
-                    </TextBlock>
-                    <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition /></Grid.ColumnDefinitions>
-                        <Button Command="{Binding AimCommand}" Content="РАСЧЁТ + НАВЕСТИ" Padding="7,7" FontSize="11" Margin="0,0,7,0" />
-                        <Button Grid.Column="1" Command="{Binding FireCommand}" Content="ОГОНЬ ↗" Background="#914B3C" Foreground="#FFF0D5"
-                                BorderBrush="#BF8061" Padding="7,7" FontFamily="Consolas" FontSize="13" />
-                    </Grid>
-                </StackPanel>
-            </Border>
+                    <Border Grid.Row="2" Grid.ColumnSpan="3" Background="#1E241F" BorderBrush="#707561" BorderThickness="0,1,0,0" Margin="4,3,4,0">
+                        <DockPanel Margin="6,0">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding CalculationLabel}" ToolTip="{Binding CalculationLabel}" MaxWidth="173"
+                                       TextTrimming="CharacterEllipsis" Style="{StaticResource Engraved}" FontSize="10" Foreground="#E9CA8F"/>
+                            <TextBlock Text="{Binding State.Status}" ToolTip="{Binding State.Status}" TextTrimming="CharacterEllipsis"
+                                       Style="{StaticResource Engraved}" HorizontalAlignment="Stretch" FontSize="11" Margin="0,0,6,0"/>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </Grid>
         </DataTemplate>
     </Window.Resources>
 
@@ -244,23 +326,51 @@
                 </Grid>
             </Border>
         </Grid>
-        <Border Grid.Row="3" Padding="18,7" Background="#20271F" BorderBrush="#4E5843" BorderThickness="0,1,0,0">
-            <Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition Width="264" /><ColumnDefinition /></Grid.ColumnDefinitions>
-                <StackPanel Margin="0,0,12,0">
-                    <TextBlock Text="ОГНЕВОЕ РЕШЕНИЕ" Style="{StaticResource SectionLabel}" />
-                    <TextBlock Text="{Binding TurretAzimuthLabel}" FontFamily="Consolas" FontSize="12" Foreground="#D3C39A" Margin="0,0,0,6" />
-                    <TextBlock Text="Дистанция до цели, км" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding CalculationDistanceKm, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.00}}" />
-                    <TextBlock Text="{Binding CalculationSummary}" Foreground="#D2C291" FontFamily="Consolas" FontSize="11" Margin="0,7,0,0" />
-                    <TextBlock Text="{Binding FiringSolutionLabel}" Foreground="#B9C2A6" FontFamily="Consolas" FontSize="10" Margin="0,6,0,0" />
-                    <TextBlock Text="ЛКМ: две точки · СКМ: сдвиг · Колесо: масштаб · F: вся карта · Esc: отмена" Foreground="#9FAC8C" FontSize="10" Margin="0,9,0,0" />
-                </StackPanel>
-                <ItemsControl Grid.Column="1" ItemsSource="{Binding Weapons}" ItemTemplate="{StaticResource WeaponTemplate}">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                </ItemsControl>
+        <Grid Grid.Row="3" Height="218" Background="#171B18">
+            <Grid Margin="7,6">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="278"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <ContentControl Content="{Binding Weapons[0]}" ContentTemplate="{StaticResource WeaponTemplate}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                <Grid Grid.Column="1" Margin="3,0">
+                    <controls:Instrument Kind="Panel" Value="2"/>
+                    <Grid Margin="12,7">
+                        <Grid.RowDefinitions><RowDefinition Height="22"/><RowDefinition/><RowDefinition Height="21"/><RowDefinition Height="22"/></Grid.RowDefinitions>
+                        <TextBlock Text="П Р И В О Д   Б А Ш Н И" Style="{StaticResource Engraved}" FontWeight="Bold"/>
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <controls:Instrument Kind="Azimuth" Value="{Binding TurretAzimuth}"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0">
+                                <TextBlock Text="ДАЛЬНОСТЬ  КМ" Style="{StaticResource Engraved}" Margin="0,0,0,6"/>
+                                <TextBox x:Name="RangeInput" Height="45" Language="ru-RU" TextAlignment="Center"
+                                         Text="{Binding CalculationDistanceKm, UpdateSourceTrigger=Explicit, StringFormat={}{0:00.00}}"
+                                         Background="#141813" Foreground="#FFE2A3" FontSize="23" Cursor="IBeam"
+                                         GotKeyboardFocus="BeginRangeEdit" LostKeyboardFocus="CommitRangeEdit" PreviewKeyDown="RangeKeyDown"
+                                         ToolTip="Нажмите для ввода дальности в км. Enter — принять, Esc — отменить."
+                                         AutomationProperties.Name="Дальность в километрах">
+                                    <TextBox.Template>
+                                        <ControlTemplate TargetType="TextBox">
+                                            <Grid Background="{TemplateBinding Background}">
+                                                <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Opacity="0"/>
+                                                <controls:RangeDrums x:Name="Reels" Distance="{Binding CalculationDistanceKm}" IsHitTestVisible="False"/>
+                                            </Grid>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                                    <Setter TargetName="Reels" Property="Visibility" Value="Hidden"/>
+                                                    <Setter TargetName="PART_ContentHost" Property="Opacity" Value="1"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </TextBox.Template>
+                                </TextBox>
+                                <TextBlock Text="{Binding TurretAzimuth, StringFormat=АЗ.  {0:000.0}°}" Style="{StaticResource Engraved}" Margin="0,9,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Grid.Row="2" Text="{Binding CalculationSummary}" Style="{StaticResource Engraved}" FontSize="11" Foreground="#FFE2A3"/>
+                        <TextBlock Grid.Row="3" Text="{Binding FiringSolutionLabel}" ToolTip="{Binding FiringSolutionLabel}" Style="{StaticResource Engraved}" FontSize="10" TextTrimming="CharacterEllipsis"/>
+                    </Grid>
+                </Grid>
+                <ContentControl Grid.Column="2" Content="{Binding Weapons[1]}" ContentTemplate="{StaticResource WeaponTemplate}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
             </Grid>
-        </Border>
+        </Grid>
         <Border Grid.Row="4" Background="#1D241D" BorderBrush="#485043" BorderThickness="0,1,0,0">
             <TextBlock Text="{Binding StatusMessage}" Margin="20,0" VerticalAlignment="Center" FontFamily="Consolas" FontSize="11" Foreground="#B9C3A8" />
         </Border>

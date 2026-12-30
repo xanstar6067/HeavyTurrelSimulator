@@ -740,6 +740,13 @@ public sealed class WeaponStationViewModel : ObservableObject
         Index = index;
         _session = session;
         State = new WeaponState { Name = name, Phase = WeaponPhase.Empty };
+        State.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(WeaponState.Phase)) return;
+            OnPropertyChanged(nameof(CanSelectShell));
+            OnPropertyChanged(nameof(Indicator));
+            OnPropertyChanged(nameof(PhaseLabel));
+        };
         LoadShellCommand = new AsyncRelayCommand(_ => _session.LoadShellAsync(this));
         AddPropellantCommand = new AsyncRelayCommand(_ => _session.AddPropellantAsync(this));
         AimCommand = new AsyncRelayCommand(_ => _session.AimAsync(this));
@@ -748,7 +755,28 @@ public sealed class WeaponStationViewModel : ObservableObject
 
     public int Index { get; }
     public WeaponState State { get; }
-    public IReadOnlyList<ShellType> ShellTypes { get; } = [ShellType.HE, ShellType.STAR];
+    public bool CanSelectShell => State.Phase == WeaponPhase.Empty;
+    public bool IsStar
+    {
+        get => SelectedShell == ShellType.STAR;
+        set { if (CanSelectShell) SelectedShell = value ? ShellType.STAR : ShellType.HE; }
+    }
+
+    public double Indicator => State.Phase switch
+    {
+        WeaponPhase.Empty => 0,
+        WeaponPhase.Laid => 2,
+        _ => 1
+    };
+
+    public string PhaseLabel => State.Phase switch
+    {
+        WeaponPhase.Empty => "ПУСТО",
+        WeaponPhase.LoadingShell or WeaponPhase.LoadingPropellant => "ЗАРЯДКА",
+        WeaponPhase.Aiming => "НАВОДКА",
+        WeaponPhase.Laid => "ГОТОВО",
+        _ => "ЗАРЯЖЕНО"
+    };
 
     public ICommand LoadShellCommand { get; }
     public ICommand AddPropellantCommand { get; }
@@ -758,7 +786,7 @@ public sealed class WeaponStationViewModel : ObservableObject
     public ShellType SelectedShell
     {
         get => _selectedShell;
-        set => SetProperty(ref _selectedShell, value);
+        set { if (SetProperty(ref _selectedShell, value)) OnPropertyChanged(nameof(IsStar)); }
     }
 
     public string CalculationLabel => _calculation?.Message ?? "Расчёт ожидает дистанцию и заряд";

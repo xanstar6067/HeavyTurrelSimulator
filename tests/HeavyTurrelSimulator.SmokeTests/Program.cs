@@ -3,6 +3,7 @@ using System.IO;
 using System.Text.Json;
 using System.Threading;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -65,6 +66,25 @@ internal static class Program
             session.AddMarker(target.Position);
             var annotation = session.Scene.Markers.Last();
             session.AddConstruction(ConstructionType.FiringLine, gun.Position, target.Position);
+            var input = (System.Windows.Controls.TextBox)window.FindName("RangeInput");
+            var measured = session.CalculationDistanceKm;
+            void EditRange(string? text)
+            {
+                input.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, null, input)
+                    { RoutedEvent = Keyboard.GotKeyboardFocusEvent });
+                if (text != null) input.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, text);
+                input.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, input, null)
+                    { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
+            }
+            EditRange(null);
+            Check(session.CalculationDistanceKm == measured, "Viewing the counter preserves unrounded distance");
+            EditRange("7,25");
+            Check(session.CalculationDistanceKm == 7.25, "Counter accepts a decimal comma");
+            EditRange("8.50");
+            Check(session.CalculationDistanceKm == 8.5, "Counter accepts a decimal point");
+            EditRange("oops");
+            Check(session.CalculationDistanceKm == 8.5 && input.Text == "08,50", "Invalid input restores the reading");
+            session.CalculationDistanceKm = measured;
             var station = session.Weapons[0];
             station.LoadShellCommand.Execute(null);
             WaitUntil(() => station.State.Phase == WeaponPhase.ShellLoaded, "Shell loading");
@@ -77,6 +97,8 @@ internal static class Program
             }
             station.AimCommand.Execute(null);
             WaitUntil(() => station.State.Phase == WeaponPhase.Laid, "Turret aiming");
+            session.Weapons[1].IsStar = true;
+            Capture(window, Path.Combine(output, "06-ready-to-fire.png"));
             station.FireCommand.Execute(null);
             Check(session.Scene.Projectiles.Count == 1, "Original fire command launches a projectile");
             WaitUntil(() => target.IsDestroyed, "HE impact on a reported target");
