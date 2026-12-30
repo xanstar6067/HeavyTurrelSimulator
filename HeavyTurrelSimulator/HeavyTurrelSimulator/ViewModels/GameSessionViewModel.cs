@@ -62,6 +62,7 @@ public sealed class GameSessionViewModel : ObservableObject
         Briefing = new BattleBriefingViewModel(MapSettings);
         Briefing.PresentationChanged += (_, _) => SceneChanged?.Invoke(this, EventArgs.Empty);
         Briefing.ReportReceived += ReceiveReport;
+        EnsureTargets();
 
         _simulationTimer = new DispatcherTimer(DispatcherPriority.Render)
         {
@@ -101,8 +102,8 @@ public sealed class GameSessionViewModel : ObservableObject
     {
         MapTool.PlaceMarker => $"Размещение: {SelectedMarkerOption.Label}",
         MapTool.FiringLine => "Красная линейка — огневое решение",
-        MapTool.ReferenceLine => "Жёлтая линейка — вспомогательное построение",
-        MapTool.Radius => "Штангенциркуль — белый радиус",
+        MapTool.ReferenceLine => "Азимут от начальной точки",
+        MapTool.Radius => "Циркуль — радиус от начальной точки",
         _ => SelectedTool.ToString()
     };
 
@@ -469,7 +470,7 @@ public sealed class GameSessionViewModel : ObservableObject
             {
                 MapTool.PlaceMarker => "Щёлкните по точке, куда должна указывать стрелка маркера",
                 MapTool.FiringLine => "Красная линия: щёлкните начало, затем цель",
-                MapTool.ReferenceLine => "Жёлтая линия: щёлкните начало, затем конец",
+                MapTool.ReferenceLine => "Азимут: щёлкните начало, затем конец",
                 MapTool.Radius => "Радиус: щёлкните центр, затем точку окружности",
                 _ => StatusMessage
             };
@@ -488,7 +489,7 @@ public sealed class GameSessionViewModel : ObservableObject
 
     private int GetAvailableNumber(MarkerType type)
     {
-        var used = Scene.Markers.Where(marker => marker.Type == type).Select(marker => marker.Number).ToHashSet();
+        var used = Scene.Markers.Where(marker => marker.Type == type && !Briefing.IsTarget(marker.Id)).Select(marker => marker.Number).ToHashSet();
         return Enumerable.Range(1, 10).FirstOrDefault(number => !used.Contains(number));
     }
 
@@ -531,30 +532,17 @@ public sealed class GameSessionViewModel : ObservableObject
 
     private void ResolveImpact(ProjectileState projectile)
     {
-        Scene.Impacts.Add(new ImpactEffect
-        {
-            Position = projectile.Target,
-            Shell = projectile.Shell,
-            RevealRadiusWorld = 1.5 * MapSettings.MajorCellWorldSize
-        });
-
         if (projectile.Shell == ShellType.HE)
         {
             var lethalRadius = 1.5 * MapSettings.MajorCellWorldSize / MapSettings.Subdivisions;
             var victims = Scene.Markers
-                .Where(marker => marker.Type == MarkerType.Enemy && !marker.IsDestroyed)
+                .Where(marker => Briefing.IsTarget(marker.Id) && !marker.IsDestroyed)
                 .Where(marker => (marker.Position - projectile.Target).Length <= lethalRadius)
                 .ToList();
 
             foreach (var victim in victims)
             {
                 victim.IsDestroyed = true;
-                Scene.Markers.Add(new MapMarker
-                {
-                    Id = Guid.NewGuid(),
-                    Type = MarkerType.EnemyDeath,
-                    Position = victim.Position
-                });
             }
 
             StatusMessage = victims.Count > 0
@@ -568,6 +556,19 @@ public sealed class GameSessionViewModel : ObservableObject
             _sound.Play(SoundCue.StarImpact);
         }
 
+        var radius = 1.5 * MapSettings.MajorCellWorldSize;
+        Scene.Impacts.Add(new ImpactEffect
+        {
+            Position = projectile.Target,
+            Shell = projectile.Shell,
+            RevealRadiusWorld = radius,
+            Time = Briefing.HasReports ? Briefing.CurrentTime : "22:13",
+            Marks = Scene.Markers
+                .Where(m => Briefing.IsTarget(m.Id) || m.Type is MarkerType.Observer or MarkerType.OwnGun)
+                .Where(m => (m.Position - projectile.Target).Length <= radius)
+                .Select(m => new PhotoMark(m.Position, m.IsDestroyed ? MarkerType.EnemyDeath : m.Type, m.Number))
+                .ToList()
+        });
         _ = SaveAsync(true);
     }
 
@@ -575,6 +576,7 @@ public sealed class GameSessionViewModel : ObservableObject
     {
         return new SaveGameSnapshot
         {
+            Photos = Scene.Impacts.ToList(),
             TurretAzimuth = TurretAzimuth,
             CalculationDistanceKm = CalculationDistanceKm,
             ReceivedReportCount = Briefing.Reports.Count,
@@ -639,7 +641,9 @@ public sealed class GameSessionViewModel : ObservableObject
         }
 
         Scene.Projectiles.Clear();
+        EnsureTargets();
         Scene.Impacts.Clear();
+        foreach (var photo in snapshot.Photos) Scene.Impacts.Add(photo);
         _firingSolution = Scene.Constructions.LastOrDefault(item => item.Type == ConstructionType.FiringLine);
         TurretAzimuth = snapshot.TurretAzimuth;
         CalculationDistanceKm = snapshot.CalculationDistanceKm;
@@ -652,6 +656,19 @@ public sealed class GameSessionViewModel : ObservableObject
         OnPropertyChanged(nameof(FiringSolutionLabel));
         Briefing.Restore(snapshot.ReceivedReportCount, snapshot.SelectedReportNumber);
         SceneChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void EnsureTargets()
+    {
+        foreach (var target in Briefing.Targets.Where(t => Scene.Markers.All(m => m.Id != t.Id)))
+            Scene.Markers.Add(new MapMarker { Id = target.Id, Type = target.Type, Position = target.Position, Number = target.Number });
+    }
+
+    private bool _showPhotos = true;
+    public bool ShowPhotos
+    {
+        get => _showPhotos;
+        set { if (SetProperty(ref _showPhotos, value)) SceneChanged?.Invoke(this, EventArgs.Empty); }
     }
 
     private void ReceiveReport(BattleReport report)

@@ -6,8 +6,8 @@ namespace HeavyTurrelSimulator.Controls;
 
 public sealed partial class TacticalMapControl
 {
-    private static readonly Color Chalk = Color.FromRgb(218, 216, 185);
-    private static readonly Color ContactChalk = Color.FromRgb(226, 189, 145);
+    private static readonly Color Chalk = Color.FromRgb(24, 63, 87);
+    private static readonly Color ContactChalk = Color.FromRgb(145, 33, 24);
     private static readonly Color OldContactChalk = Color.FromRgb(195, 178, 133);
     private readonly List<Rect> _annotationLabelBounds = [];
 
@@ -40,33 +40,6 @@ public sealed partial class TacticalMapControl
                         }
                         DrawPencilLabel(dc, sketch.Caption, points[2] + new Vector(15, 20), Chalk);
                         break;
-                    case ReportSketchKind.Ridge:
-                        DrawPencilPath(dc, points, Chalk);
-                        foreach (var point in points)
-                        {
-                            dc.DrawLine(CreatePen(Chalk, 1), point, point + new Vector(-4, 10));
-                        }
-                        DrawPencilLabel(dc, sketch.Caption, points[1] + new Vector(5, -25), Chalk);
-                        break;
-                    case ReportSketchKind.ApproximateContact:
-                        dc.PushOpacity(_session.Briefing.Reports.Count >= 3 ? .28 : 1);
-                        var approximatePen = new Pen(new SolidColorBrush(OldContactChalk), 1.2) { DashStyle = DashStyles.Dash };
-                        dc.DrawEllipse(null, approximatePen, points[0], 95 * _zoom, 65 * _zoom);
-                        if (_session.Briefing.Reports.Count < 3)
-                        {
-                            DrawText(dc, "?", points[0] + new Vector(-4, -10), 17, OldContactChalk, LabelTypeface);
-                            var end = points[0] + new Vector(-90 * _zoom, 100 * _zoom);
-                            dc.DrawLine(approximatePen, points[0] + new Vector(-30 * _zoom, 45 * _zoom), end);
-                            DrawArrowHead(dc, approximatePen.Brush, points[0], end);
-                        }
-                        dc.Pop();
-                        break;
-                    case ReportSketchKind.SuspectedRift:
-                        var riftPen = new Pen(new SolidColorBrush(ContactChalk), 1) { DashStyle = DashStyles.Dash };
-                        dc.DrawEllipse(null, riftPen, points[0], Math.Max(17, 75 * _zoom), Math.Max(12, 50 * _zoom));
-                        DrawText(dc, "?", points[0] + new Vector(-4, -8), 13, ContactChalk, LabelTypeface);
-                        DrawPencilLabel(dc, sketch.Caption, points[0] + new Vector(-20, -40), ContactChalk);
-                        break;
                     case ReportSketchKind.Detour:
                         DrawPencilPath(dc, points, Chalk, 1.6);
                         DrawArrowHead(dc, new SolidColorBrush(Chalk), points[^2], points[^1]);
@@ -77,13 +50,6 @@ public sealed partial class TacticalMapControl
                         dc.DrawLine(CreatePen(Chalk, 1), points[0] + new Vector(9, -6), points[0] + new Vector(9, 6));
                         DrawPencilCross(dc, points[0], ContactChalk, 8);
                         DrawPencilLabel(dc, sketch.Caption, points[0] + new Vector(12, -23), ContactChalk);
-                        break;
-                    case ReportSketchKind.Convoy:
-                        for (var index = 0; index < 3; index++)
-                        {
-                            dc.DrawRectangle(new SolidColorBrush(Chalk), null, new Rect(points[0] + new Vector(-index * 9, -3), new Size(6, 8)));
-                        }
-                        DrawPencilLabel(dc, sketch.Caption, points[0] + new Vector(-20, 14), Chalk);
                         break;
                 }
             }
@@ -111,17 +77,8 @@ public sealed partial class TacticalMapControl
         {
             case MarkerType.Enemy:
                 dc.DrawEllipse(null, pen, position, 8, 8);
-                if (stale)
-                {
-                    dc.DrawEllipse(null, new Pen(brush, .8) { DashStyle = DashStyles.Dash }, position, 65 * _zoom, 50 * _zoom);
-                    DrawText(dc, "?", position + new Vector(-3.5, -8), 12, color, LabelTypeface);
-                }
-                else
-                {
-                    dc.DrawEllipse(brush, null, position, 2, 2);
-                }
-                DrawPencilLabel(dc, $"ЦЕЛЬ {marker.Number}" + (source > 0 ? $" / {briefing.GetObservationTime(marker)}{(stale ? " · устарело" : "")}" : ""),
-                    position + new Vector(13, -17), color);
+                dc.DrawEllipse(brush, null, position, 2, 2);
+                DrawPencilLabel(dc, $"ЦЕЛЬ {marker.Number}", position + new Vector(13, -17), color);
                 break;
             case MarkerType.OwnGun:
                 var angle = _session.TurretAzimuth * Math.PI / 180;
@@ -130,7 +87,7 @@ public sealed partial class TacticalMapControl
                 dc.DrawRectangle(null, pen, new Rect(position + new Vector(-7, -7), new Size(14, 14)));
                 dc.DrawLine(pen, position + side, position + direction * 19 + side);
                 dc.DrawLine(pen, position - side, position + direction * 19 - side);
-                DrawPencilLabel(dc, "АРТМАШИНА / 07", position + new Vector(12, 6), color);
+                DrawPencilLabel(dc, "ГНЕЗДО", position + new Vector(12, 6), color);
                 break;
             default:
                 var geometry = new StreamGeometry();
@@ -142,7 +99,7 @@ public sealed partial class TacticalMapControl
                 }
                 dc.DrawGeometry(null, pen, geometry);
                 var caption = marker.Type == MarkerType.Observer && source > 0
-                    ? $"«Сосна»{(stale ? " / нет связи" : "")}" : marker.Type.ToDisplayName() + (marker.Number > 0 ? $" {marker.Number}" : "");
+                    ? $"НП-1 «Сосна»{(stale ? " / нет связи" : "")}" : marker.Type.ToDisplayName() + (marker.Number > 0 ? $" {marker.Number}" : "");
                 DrawPencilLabel(dc, caption, position + new Vector(12, -12), color);
                 break;
         }
@@ -178,6 +135,7 @@ public sealed partial class TacticalMapControl
             bounds.Y = Math.Clamp(bounds.Y - text.Height - 4, 4, Math.Max(4, ActualHeight - bounds.Height - 36));
         }
         _annotationLabelBounds.Add(bounds);
+        dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(210, 242, 228, 188)), null, bounds);
         dc.DrawText(text, new Point(bounds.X + 3, bounds.Y + 2));
     }
 }

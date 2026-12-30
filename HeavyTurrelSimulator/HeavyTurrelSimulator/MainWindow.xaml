@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:HeavyTurrelSimulator.Controls"
-        Title="РУБЕЖ // Боевой пост 07" Width="1480" Height="960" MinWidth="1180" MinHeight="820"
+        Title="ГНЕЗДО   /   Рубеж" Width="1480" Height="960" MinWidth="1180" MinHeight="820"
         WindowStartupLocation="CenterScreen" Background="#1D2220" Foreground="#E5E5D6" FontFamily="Segoe UI" UseLayoutRounding="True">
     <Window.Resources>
         <SolidColorBrush x:Key="PanelBrush" Color="#272D27" />
@@ -126,17 +126,17 @@
 
     <Grid Background="#1D2220">
         <Grid.RowDefinitions>
-            <RowDefinition Height="76" /><RowDefinition Height="Auto" /><RowDefinition Height="*" />
+            <RowDefinition Height="62" /><RowDefinition Height="Auto" /><RowDefinition Height="*" />
             <RowDefinition Height="Auto" /><RowDefinition Height="32" />
         </Grid.RowDefinitions>
-        <Grid Margin="22,12">
+        <Grid Margin="22,6">
             <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Border BorderBrush="#62694F" BorderThickness="0,0,1,0" Padding="0,0,16,0" Margin="0,0,16,0">
                     <TextBlock Text="07" FontFamily="Consolas" FontSize="30" Foreground="#BCC1A9" VerticalAlignment="Center" />
                 </Border>
-                <StackPanel><TextBlock Text="ТЯЖЁЛАЯ АРТИЛЛЕРИЯ / БОЕВОЙ ПОСТ" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource MutedBrush}" />
-                    <TextBlock Text="РУБЕЖ" FontFamily="Consolas" FontSize="27" /></StackPanel>
+                <StackPanel><TextBlock Text="ШАГАЮЩАЯ АРТИЛЛЕРИЯ    /    РУБЕЖ" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource MutedBrush}" />
+                    <TextBlock Text="Г Н Е З Д О" FontFamily="Consolas" FontSize="27" /></StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="1" Margin="20,0,26,0" VerticalAlignment="Center">
                 <TextBlock Text="ВРЕМЯ ПО ДОНЕСЕНИЮ" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource MutedBrush}" />
@@ -156,22 +156,26 @@
         </Border>
         <Grid Grid.Row="2">
             <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="304" /></Grid.ColumnDefinitions>
-            <Border Padding="17,12,17,8" Background="#3B4335">
+            <Border Padding="17,12,17,8" Background="#383D35">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                     <Grid Margin="2,0,2,10">
                         <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <TextBlock Text="ПЛАНШЕТ СЕКТОРА VII / A–Y · 0–10" FontFamily="Consolas" FontSize="10" Foreground="#C2C8AC" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="ЛИСТ VII   /   СУХОЕ РУСЛО" Foreground="#E3D6B0" FontFamily="Consolas" FontSize="12" />
+                            <CheckBox Content="ФОТОСНИМКИ" IsChecked="{Binding ShowPhotos}" Margin="24,0,0,0" Foreground="#E3D6B0" FontFamily="Consolas" />
+                            <TextBlock Text="{Binding Scene.Impacts.Count, StringFormat={}{0:00}}" Margin="7,0" Foreground="#E3D6B0" FontFamily="Consolas" />
+                        </StackPanel>
                         <TextBlock Grid.Column="1" Text="{Binding Briefing.BoardStatus}" FontFamily="Consolas" FontSize="10" Foreground="#CDBE99" />
                     </Grid>
-                    <Border Grid.Row="1" Background="#324033" BorderBrush="#242F25" BorderThickness="7">
+                    <Border Grid.Row="1" Background="#CEBE94" BorderBrush="#242F25" BorderThickness="7">
                         <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="3" Opacity="0.28" /></Border.Effect>
                         <controls:TacticalMapControl x:Name="TacticalMap" />
                     </Border>
                     <WrapPanel Grid.Row="2" Margin="0,10,0,0">
                         <Button Command="{Binding SelectToolCommand}" CommandParameter="FiringLine" Content="● ОГНЕВАЯ ЛИНИЯ" Foreground="#E2A996" Style="{StaticResource CompactButton}" />
-                        <Button Command="{Binding SelectToolCommand}" CommandParameter="ReferenceLine" Content="— ЖЁЛТАЯ ЛИНЕЙКА" Foreground="#E0CE93" Style="{StaticResource CompactButton}" />
-                        <Button Command="{Binding SelectToolCommand}" CommandParameter="Radius" Content="◌ РАДИУС" Style="{StaticResource CompactButton}" />
+                        <Button Command="{Binding SelectToolCommand}" CommandParameter="ReferenceLine" Content="— АЗИМУТ" Foreground="#E0CE93" Style="{StaticResource CompactButton}" />
+                        <Button Command="{Binding SelectToolCommand}" CommandParameter="Radius" Content="◌ ЦИРКУЛЬ" Style="{StaticResource CompactButton}" />
                         <Button Command="{Binding SelectToolCommand}" CommandParameter="PlaceMarker" Content="△ МАРКЕР" Style="{StaticResource CompactButton}" />
                         <ComboBox Width="158" Margin="0,0,6,6" ItemsSource="{Binding MarkerOptions}" SelectedItem="{Binding SelectedMarkerOption}" FontSize="11">
                             <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
@@ -180,7 +184,7 @@
                     </WrapPanel>
                     <StackPanel Grid.Row="3">
                         <TextBlock Text="{Binding Briefing.SelectedMapSummary}" Foreground="#D0D4BA" FontSize="11" Margin="2,0,2,3" />
-                        <TextBlock Text="Местность — постоянные линии · Подтверждённые цели — круг · Нет точных данных — пунктир / ?" Foreground="#B9C1A3" FontFamily="Consolas" FontSize="10" Margin="2,0,0,0" />
+                        <TextBlock Text="Север вверху  ·  1 клетка = 1 км  ·  На снимках красным отмечены цели, синим — свои, крестом — потери" Foreground="#B9C1A3" FontFamily="Consolas" FontSize="10" Margin="2,0,0,0" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -200,7 +204,7 @@
                                     <Style.Triggers><DataTrigger Binding="{Binding HasReports}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
                                 </Style></Border.Style>
                                 <StackPanel><TextBlock Text="Эфир свободен." FontFamily="Consolas" Foreground="#D0D4BC" />
-                                    <TextBlock Text="На столе пока только разметка. Примите сообщение штаба, чтобы нанести первые ориентиры." Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,8,0,0" /></StackPanel>
+                                    <TextBlock Text="Примите приказ штаба. Дальности и азимуты из следующих донесений нанесите на карту вручную." Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,8,0,0" /></StackPanel>
                             </Border>
                             <ListBox ItemsSource="{Binding Reports}" SelectedItem="{Binding SelectedReport, Mode=TwoWay}" Background="Transparent"
                                      BorderThickness="0" Foreground="#E1E3CE" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -240,7 +244,7 @@
                 </Grid>
             </Border>
         </Grid>
-        <Border Grid.Row="3" Padding="18,12" Background="#20271F" BorderBrush="#4E5843" BorderThickness="0,1,0,0">
+        <Border Grid.Row="3" Padding="18,7" Background="#20271F" BorderBrush="#4E5843" BorderThickness="0,1,0,0">
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="264" /><ColumnDefinition /></Grid.ColumnDefinitions>
                 <StackPanel Margin="0,0,12,0">

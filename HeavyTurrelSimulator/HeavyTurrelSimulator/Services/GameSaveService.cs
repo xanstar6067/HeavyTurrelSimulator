@@ -14,6 +14,7 @@ public sealed class SaveGameSnapshot
     // Additive fields: version-1 saves without a journal still load with an empty briefing.
     public int ReceivedReportCount { get; init; }
     public int SelectedReportNumber { get; init; }
+    public List<ImpactEffect> Photos { get; init; } = [];
     public List<MarkerSnapshot> Markers { get; init; } = [];
     public List<ConstructionSnapshot> Constructions { get; init; } = [];
     public List<WeaponSnapshot> Weapons { get; init; } = [];

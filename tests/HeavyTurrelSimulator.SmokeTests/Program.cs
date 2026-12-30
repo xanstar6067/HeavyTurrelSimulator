@@ -42,15 +42,16 @@ internal static class Program
             Pump();
             var output = Path.GetFullPath(args.FirstOrDefault() ?? "output/native-checks");
             Directory.CreateDirectory(output);
-            Check(session.Scene.Markers.Count == 0 && session.Briefing.Reports.Count == 0, "New session starts with only the grid");
+            Check(session.Scene.Markers.All(m => session.Briefing.IsTarget(m.Id)) && session.Briefing.Reports.Count == 0, "New sheet has no visible unit marks");
             Capture(window, Path.Combine(output, "01-empty-table.png"));
 
             Receive(session);
-            Check(session.Scene.Markers.Count == 2, "First report places the gun and observer");
+            Check(session.Scene.Markers.Count == 4, "First report places the gun and observer");
+            Check(session.Briefing.Reports[0].Text.Contains("НП-1 «Сосна» — H7"), "HQ gives observer coordinates");
             Receive(session);
-            Check(session.Scene.Markers.All(marker => marker.Type != MarkerType.Enemy), "Approximate report does not invent an exact enemy marker");
+            Check(session.Scene.Markers.All(marker => marker.Type != MarkerType.Enemy || session.Briefing.IsTarget(marker.Id)), "Approximate report does not invent an exact enemy marker");
             Receive(session);
-            Check(session.Scene.Markers.Count(marker => marker.Type == MarkerType.Enemy) == 2, "Confirmed report places two combat targets");
+            Check(session.Scene.Markers.Count(marker => marker.Type == MarkerType.Enemy) == 2, "Reports do not duplicate static targets");
             Capture(window, Path.Combine(output, "02-confirmed-contacts.png"));
             var countBeforeSelection = session.Scene.Markers.Count;
             session.Briefing.SelectedReport = session.Briefing.Reports[0];
@@ -61,6 +62,8 @@ internal static class Program
             var gun = session.Scene.Markers.Single(marker => marker.Type == MarkerType.OwnGun);
             var target = session.Scene.Markers.First(marker => marker.Type == MarkerType.Enemy);
             var secondTarget = session.Scene.Markers.Last(marker => marker.Type == MarkerType.Enemy);
+            session.AddMarker(target.Position);
+            var annotation = session.Scene.Markers.Last();
             session.AddConstruction(ConstructionType.FiringLine, gun.Position, target.Position);
             var station = session.Weapons[0];
             station.LoadShellCommand.Execute(null);
@@ -77,26 +80,29 @@ internal static class Program
             station.FireCommand.Execute(null);
             Check(session.Scene.Projectiles.Count == 1, "Original fire command launches a projectile");
             WaitUntil(() => target.IsDestroyed, "HE impact on a reported target");
-            Check(session.Scene.Markers.Count(marker => marker.Type == MarkerType.EnemyDeath) == 1 && station.State.Phase == WeaponPhase.Empty,
+            Check(session.Scene.Impacts.Single().Marks.Single().Type == MarkerType.EnemyDeath && station.State.Phase == WeaponPhase.Empty,
                 "Existing HE damage and weapon reset still work");
 
+            Check(!annotation.IsDestroyed, "Pencil notes are not targets");
             Receive(session);
             Receive(session);
-            Check(session.Briefing.IsStale(secondTarget), "Lost radio contact changes the presentation of old observations");
+            Check(session.Briefing.IsStale(session.Scene.Markers.Single(m => m.Type == MarkerType.Observer)), "Lost radio contact changes the presentation of old observations");
             Check(session.Briefing.Reports.SelectMany(report => report.Sketches).Any(sketch => sketch.Kind == ReportSketchKind.Ravine),
                 "Known terrain survives lost contact");
             Capture(window, Path.Combine(output, "03-lost-contact.png"));
             Receive(session);
-            Check(target.IsDestroyed && session.Briefing.IsStale(secondTarget), "Later reports neither revive killed targets nor refresh unobserved ones");
+            Check(target.IsDestroyed && !secondTarget.IsDestroyed, "Later reports neither revive killed targets nor refresh unobserved ones");
             Check(!session.Briefing.ReceiveNextReportCommand.CanExecute(null), "End of briefing disables the receive action");
 
             session.Briefing.SelectedReport = session.Briefing.Reports[0];
             session.SaveAsync(false).GetAwaiter().GetResult();
             var snapshot = store.Snapshot!;
+            store.Snapshot = JsonSerializer.Deserialize<SaveGameSnapshot>(JsonSerializer.Serialize(snapshot));
             Check(snapshot.ReceivedReportCount == 6 && snapshot.SelectedReportNumber == 1, "Save includes briefing progress and selection");
             session.Briefing.Restore(0, 0);
             session.Scene.Markers.Clear();
             session.LoadAsync().GetAwaiter().GetResult();
+            Check(session.Scene.Impacts.Single().Position == target.Position, "Print survives JSON round trip");
             Check(session.Briefing.Reports.Count == 6 && session.Briefing.SelectedReport?.Number == 1, "Loading restores the full journal and its selected source");
             Check(session.Scene.Markers.Count == snapshot.Markers.Count && session.Scene.Markers.Any(marker => marker.IsDestroyed),
                 "Loading preserves combat state without duplicate report markers");
@@ -116,7 +122,7 @@ internal static class Program
             Check(legacy.ReceivedReportCount == 0, "Old version-1 JSON defaults to an empty journal");
             store.Snapshot = legacy;
             session.LoadAsync().GetAwaiter().GetResult();
-            Check(!session.Briefing.HasReports && session.Scene.Markers.Count == 0, "Loading legacy state clears later briefing data");
+            Check(!session.Briefing.HasReports && session.Scene.Markers.All(m => session.Briefing.IsTarget(m.Id)), "Loading legacy state clears later briefing data");
             Pump();
             Check(bindings.Failures.Count == 0, "Native UI has no WPF binding errors");
             Console.WriteLine($"PASS — native UI, report history, HE firing and saves. Screenshots: {output}");

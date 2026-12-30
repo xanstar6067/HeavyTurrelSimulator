@@ -171,12 +171,15 @@ public sealed class ProjectileState
     public double Progress => Math.Clamp(ElapsedSeconds / FlightDurationSeconds, 0.0, 1.0);
 }
 
+public sealed record PhotoMark(Point Position, MarkerType Type, int Number);
+
 public sealed class ImpactEffect
 {
     public required Point Position { get; init; }
     public required ShellType Shell { get; init; }
     public required double RevealRadiusWorld { get; init; }
-    public double AgeSeconds { get; set; }
+    public string Time { get; init; } = "";
+    public List<PhotoMark> Marks { get; init; } = [];
 }
 
 public sealed class GameScene
