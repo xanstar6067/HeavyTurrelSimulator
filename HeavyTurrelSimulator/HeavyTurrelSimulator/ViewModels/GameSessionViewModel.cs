@@ -282,11 +282,11 @@ public sealed class GameSessionViewModel : ObservableObject
 
         station.State.Phase = WeaponPhase.LoadingShell;
         station.State.Status = $"Заряжаем {station.SelectedShell}…";
+        _sound.Play(SoundCue.LoadShell);
         await Task.Delay(650);
         station.State.LoadedShell = station.SelectedShell;
         station.State.Phase = WeaponPhase.ShellLoaded;
         station.State.Status = $"{station.SelectedShell} в стволе · добавьте порох";
-        _sound.Play(SoundCue.ShellLoaded);
         station.RefreshCalculation();
         _ = SaveAsync(true);
     }
@@ -314,11 +314,11 @@ public sealed class GameSessionViewModel : ObservableObject
 
         station.State.Phase = WeaponPhase.LoadingPropellant;
         station.State.Status = "Добавляем пороховой брикет…";
+        _sound.Play(SoundCue.LoadPropellant);
         await Task.Delay(350);
         station.State.PropellantCharges++;
         station.State.Phase = WeaponPhase.Charged;
         station.State.Status = $"Заряд: {station.State.PropellantCharges}/6 брикетов";
-        _sound.Play(SoundCue.PropellantLoaded);
         station.RefreshCalculation();
         _ = SaveAsync(true);
     }
@@ -356,7 +356,9 @@ public sealed class GameSessionViewModel : ObservableObject
         station.State.TargetElevation = calculation.ElevationDegrees;
         station.State.Phase = WeaponPhase.Aiming;
         station.State.Status = $"Поворот к {targetAzimuth:000.0}° · подъём до {calculation.ElevationDegrees:0.00}°";
-        _sound.Play(SoundCue.Traverse);
+        // Both guns share one traverse drive.
+        if (Weapons.Count(w => w.State.Phase == WeaponPhase.Aiming) == 1)
+            _sound.Play(SoundCue.Traverse);
 
         var startAzimuth = TurretAzimuth;
         var startElevation = station.State.Elevation;
@@ -382,6 +384,8 @@ public sealed class GameSessionViewModel : ObservableObject
         TurretAzimuth = targetAzimuth;
         station.State.Elevation = calculation.ElevationDegrees;
         station.State.Phase = WeaponPhase.Laid;
+        if (!Weapons.Any(w => w.State.Phase == WeaponPhase.Aiming))
+            _sound.Play(SoundCue.TraverseStop);
         station.State.Status = "НАВЕДЕНО · выстрел обязателен";
         StatusMessage = $"{station.State.Name} наведено: {targetAzimuth:000.0}° / {calculation.ElevationDegrees:0.00}°";
         station.RefreshCalculation();

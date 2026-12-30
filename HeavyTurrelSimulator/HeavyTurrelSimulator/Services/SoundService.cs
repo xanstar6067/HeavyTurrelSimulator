@@ -9,9 +9,10 @@ public enum SoundCue
 {
     MarkerPlaced,
     ConstructionPlaced,
-    ShellLoaded,
-    PropellantLoaded,
+    LoadShell,
+    LoadPropellant,
     Traverse,
+    TraverseStop,
     Fire,
     HighExplosiveImpact,
     StarImpact,
@@ -40,9 +41,8 @@ public sealed class WpfSoundService : ISoundService
     {
         [SoundCue.MarkerPlaced] = "marker.wav",
         [SoundCue.ConstructionPlaced] = "construction.wav",
-        [SoundCue.ShellLoaded] = "shell-load.wav",
-        [SoundCue.PropellantLoaded] = "propellant-load.wav",
-        [SoundCue.Traverse] = "turret-traverse.wav",
+        [SoundCue.LoadShell] = "shell-load.wav",
+        [SoundCue.LoadPropellant] = "propellant-load.wav",
         [SoundCue.Fire] = "cannon-fire.wav",
         [SoundCue.HighExplosiveImpact] = "he-impact.wav",
         [SoundCue.StarImpact] = "star-impact.wav",
@@ -60,11 +60,24 @@ public sealed class WpfSoundService : ISoundService
         [SoundCue.SelectStar] = OpenClip("panel-toggle-on.wav"),
         [SoundCue.SelectHighExplosive] = OpenClip("panel-toggle-off.wav"),
         [SoundCue.PanelButton] = OpenClip("panel-button.wav"),
-        [SoundCue.RangeDrums] = OpenClip("panel-drums.wav")
+        [SoundCue.RangeDrums] = OpenClip("panel-drums.wav"),
+        [SoundCue.Traverse] = OpenClip("turret-traverse.wav"),
+        [SoundCue.TraverseStop] = OpenClip("turret-brake.wav")
     };
     private int _nextStrike;
 
-    public bool IsEnabled { get; set; } = true;
+    public bool IsEnabled
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value) return;
+            foreach (var player in _mechanisms.Values) player?.Stop();
+            foreach (var player in _strikes) player?.Stop();
+            foreach (var player in _activePlayers.ToArray()) DisposePlayer(player);
+        }
+    } = true;
 
     private static MediaPlayer? OpenClip(string name)
     {
@@ -91,6 +104,7 @@ public sealed class WpfSoundService : ISoundService
 
         if (_mechanisms.TryGetValue(cue, out var player))
         {
+            if (cue == SoundCue.TraverseStop) _mechanisms[SoundCue.Traverse]?.Stop();
             Restart(player);
             return;
         }
@@ -103,7 +117,7 @@ public sealed class WpfSoundService : ISoundService
         }
 
         // Avoid a second Windows chime over the physical button if no action asset exists.
-        if (cue is SoundCue.ShellLoaded or SoundCue.PropellantLoaded or SoundCue.Traverse or SoundCue.Fire)
+        if (cue is SoundCue.LoadShell or SoundCue.LoadPropellant or SoundCue.Fire)
             return;
 
         // Audible placeholders make the integration testable before final assets arrive.

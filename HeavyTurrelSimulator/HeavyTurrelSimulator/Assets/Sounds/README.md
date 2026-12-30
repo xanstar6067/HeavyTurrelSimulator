@@ -14,14 +14,18 @@ The gun panel uses four mono 48 kHz PCM clips edited from original Sound foley. 
 - `panel-button.wav`
 - `panel-drums.wav`
 
-Optional action sounds are listed below. Missing shell, propellant, traverse and fire clips leave the panel button audible on its own. Other missing actions use Windows development cues.
+Gun mechanisms use mono 48 kHz PCM edited from original Sound effects. Action clips start after validation. Each load and shot has its own player so the two guns can overlap. Missing gun clips stay silent.
+
+- `shell-load.wav` — rammer and breech, with the lock timed to the 650 ms loading cycle.
+- `propellant-load.wav` — one block per 350 ms feed cycle.
+- `turret-traverse.wav` — shared drive, long enough for the maximum three-second motion.
+- `turret-brake.wav` — replaces the drive when the last aiming gun stops.
+- `cannon-fire.wav` — blast, recoil and hull reverberation.
+
+Optional effects below fall back to Windows development cues.
 
 - `marker.wav`
 - `construction.wav`
-- `shell-load.wav`
-- `propellant-load.wav`
-- `turret-traverse.wav`
-- `cannon-fire.wav`
 - `he-impact.wav`
 - `star-impact.wav`
 - `error.wav`

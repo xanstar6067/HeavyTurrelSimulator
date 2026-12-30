@@ -110,7 +110,7 @@ internal static class Program
             station.IsStar = false;
             station.LoadShellCommand.Execute(null);
             station.IsStar = true;
-            Check(sound.Cues.SequenceEqual(new[] { SoundCue.SelectStar, SoundCue.SelectHighExplosive, SoundCue.PanelButton }),
+            Check(sound.Cues.SequenceEqual(new[] { SoundCue.SelectStar, SoundCue.SelectHighExplosive, SoundCue.PanelButton, SoundCue.LoadShell }),
                 "Selector clicks once per actual change and locks while loading");
             WaitUntil(() => station.State.Phase == WeaponPhase.ShellLoaded, "Shell loading");
             var charges = session.RecommendedCharges;
@@ -120,13 +120,19 @@ internal static class Program
                 var expected = index + 1;
                 WaitUntil(() => station.State.Phase == WeaponPhase.Charged && station.State.PropellantCharges == expected, "Propellant loading");
             }
+            Check(sound.Cues.Count(c => c == SoundCue.LoadPropellant) == charges, "Each block has a loading sound");
             station.AimCommand.Execute(null);
+            Check(sound.Cues.Last() == SoundCue.Traverse, "Drive starts with the aiming motion");
             WaitUntil(() => station.State.Phase == WeaponPhase.Laid, "Turret aiming");
+            Check(sound.Cues.Last() == SoundCue.TraverseStop, "Brake engages when aiming ends");
             session.Weapons[1].IsStar = true;
             Capture(window, Path.Combine(output, "06-ready-to-fire.png"));
             station.FireCommand.Execute(null);
             Check(sound.Cues.Count(c => c == SoundCue.PanelButton) == charges + 3,
                 "Loading, charging, aiming and firing each click once");
+            Check(sound.Cues.Last() == SoundCue.Fire, "Cannon sounds at launch");
+            station.FireCommand.Execute(null);
+            Check(sound.Cues.Count(c => c == SoundCue.Fire) == 1, "An empty gun cannot sound a second shot");
             Check(session.Scene.Projectiles.Count == 1, "Original fire command launches a projectile");
             WaitUntil(() => target.IsDestroyed, "HE impact on a reported target");
             Check(session.Scene.Impacts.Single().Marks.Single().Type == MarkerType.EnemyDeath && station.State.Phase == WeaponPhase.Empty,
