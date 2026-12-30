@@ -47,6 +47,7 @@ internal static class Program
             Check(session.Scene.Markers.All(m => session.Briefing.IsTarget(m.Id)) && session.Briefing.Reports.Count == 0, "New sheet has no visible unit marks");
             Capture(window, Path.Combine(output, "01-empty-table.png"));
 
+            Check(sound.IsEnabled, "Interior audio starts with the session");
             Receive(session);
             var printer = (Controls.Teleprinter)window.FindName("Printer");
             WaitUntil(() => printer.PrintedCharacters >= 99, "Print head advances");
@@ -217,11 +218,15 @@ internal static class Program
             Launch(ShellType.HE, 1);
             WaitUntil(() => session.Scene.Projectiles.Count == 0, "Impact before mute");
             session.SoundEnabled = false;
+            Check(!sound.IsEnabled, "Mute disables ambience and effects together");
             session.SoundEnabled = true;
+            Check(sound.IsEnabled, "Unmute restores ambience");
             Launch(ShellType.STAR, 3);
             WaitUntil(() => sound.Impacts.Count >= 3, "Sound after unmute");
             Check(sound.Impacts[2].Shell == ShellType.STAR, "Mute discards pending bursts");
             Check(bindings.Failures.Count == 0, "Native UI has no WPF binding errors");
+            session.StopSimulation();
+            Check(!sound.IsEnabled, "Ending the session stops background audio");
             Console.WriteLine($"PASS — native UI, report history, HE firing and saves. Screenshots: {output}");
             return 0;
         }

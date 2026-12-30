@@ -70,6 +70,7 @@ public sealed class GameSessionViewModel : ObservableObject
             Interval = TimeSpan.FromMilliseconds(16)
         };
         _simulationTimer.Tick += OnSimulationTick;
+        _sound.IsEnabled = SoundEnabled;
         _simulationTimer.Start();
     }
 
@@ -478,6 +479,7 @@ public sealed class GameSessionViewModel : ObservableObject
     public void StopSimulation()
     {
         _simulationTimer.Stop();
+        _sound.IsEnabled = false;
         _pendingImpacts.Clear();
     }
 

@@ -1,5 +1,9 @@
 # Sound asset slots
 
+The interior uses four mono 48 kHz PCM clips edited from original Sound recordings. `nest-engine.wav` (11 s) and `nest-vent.wav` (9 s) overlap their own next copy by 1.5 s. Preserve the equal-power fades at both ends when replacing these files. The two loops run independently of weapon actions.
+
+`nest-hull-a.wav` and `nest-hull-b.wav` play at varying volume and stereo balance. The first creak comes after 6–13 seconds and subsequent creaks are spaced 14–33 seconds apart. The main sound switch stops all layers.
+
 The teleprinter uses two alternating hammer strikes (48 ms each) and a carriage return (220 ms).
 These mono 48 kHz PCM clips were edited from original Sound foley. Missing clips stay silent.
 

@@ -3,6 +3,7 @@ using System.IO;
 using System.Media;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace HeavyTurrelSimulator.Services;
 
@@ -79,19 +80,26 @@ public sealed class WpfSoundService : ISoundService
         [SoundCue.TraverseStop] = OpenClip("turret-brake.wav")
     };
     private int _nextStrike;
+    private readonly InteriorAmbience _interior = new();
 
     public bool IsEnabled
     {
         get;
         set
         {
+            if (field == value) return;
             field = value;
-            if (value) return;
+            if (value)
+            {
+                _interior.Start();
+                return;
+            }
+            _interior.Stop();
             foreach (var player in _mechanisms.Values) player?.Stop();
             foreach (var player in _strikes) player?.Stop();
             foreach (var player in _activePlayers.ToArray()) DisposePlayer(player);
         }
-    } = true;
+    }
 
     private static MediaPlayer? OpenClip(string name)
     {
@@ -185,6 +193,73 @@ public sealed class WpfSoundService : ISoundService
             player.Open(new Uri(filePath, UriKind.Absolute));
             player.Play();
         });
+    }
+
+    private sealed class InteriorAmbience
+    {
+        private readonly OverlappingLoop _engine = new("nest-engine.wav");
+        private readonly OverlappingLoop _vent = new("nest-vent.wav");
+        private readonly MediaPlayer?[] _hull = [OpenClip("nest-hull-a.wav"), OpenClip("nest-hull-b.wav")];
+        private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(50) };
+        private long _nextCreak;
+
+        public InteriorAmbience() => _timer.Tick += Update;
+
+        public void Start()
+        {
+            _engine.Start();
+            _vent.Start();
+            _nextCreak = Environment.TickCount64 + Random.Shared.Next(6000, 13000);
+            _timer.Start();
+        }
+
+        public void Stop()
+        {
+            _timer.Stop();
+            _engine.Stop();
+            _vent.Stop();
+            foreach (var player in _hull) player?.Stop();
+        }
+
+        private void Update(object? sender, EventArgs args)
+        {
+            _engine.Update();
+            _vent.Update();
+            var now = Environment.TickCount64;
+            if (now < _nextCreak) return;
+            _nextCreak = now + Random.Shared.Next(14000, 33000);
+            var creak = _hull[Random.Shared.Next(_hull.Length)];
+            if (creak == null) return;
+            creak.Balance = Random.Shared.NextDouble() - 0.5;
+            creak.Volume = 0.35 + Random.Shared.NextDouble() * 0.15;
+            Restart(creak);
+        }
+    }
+
+    // Both ends of the WAV have 1.5 s equal-power fades. Start the next copy
+    // during the outgoing fade so a seek at MediaEnded cannot leave a gap.
+    private sealed class OverlappingLoop(string file)
+    {
+        private MediaPlayer? _current = OpenClip(file);
+        private MediaPlayer? _next = OpenClip(file);
+
+        public void Start() => Restart(_current);
+
+        public void Update()
+        {
+            if (_current == null || !_current.NaturalDuration.HasTimeSpan) return;
+            var duration = _current.NaturalDuration.TimeSpan;
+            if (duration <= TimeSpan.FromSeconds(3) ||
+                duration - _current.Position > TimeSpan.FromSeconds(1.5)) return;
+            (_current, _next) = (_next, _current);
+            Start();
+        }
+
+        public void Stop()
+        {
+            _current?.Stop();
+            _next?.Stop();
+        }
     }
 
     private void DisposePlayer(MediaPlayer player)
