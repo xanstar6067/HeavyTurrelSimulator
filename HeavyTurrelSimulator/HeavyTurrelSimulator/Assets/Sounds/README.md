@@ -22,12 +22,18 @@ Gun mechanisms use mono 48 kHz PCM edited from original Sound effects. Action cl
 - `turret-brake.wav` — replaces the drive when the last aiming gun stops.
 - `cannon-fire.wav` — blast, recoil and hull reverberation.
 
+Impact sounds are mono 48 kHz PCM edited from original Sound effects. The listener is the gun marker, falling back to the projectile origin. Damage and photos are immediate. Sound arrives 130 ms per km later (compressed game time), with volume falling continuously as distance increases. Each band has progressively softer highs and more reflected sound.
+
+| Range | High explosive | Illumination |
+| --- | --- | --- |
+| Under 5 km | `he-impact.wav` | `star-impact.wav` |
+| 5 to under 12 km | `he-impact-mid.wav` | `star-impact-mid.wav` |
+| 12 km and beyond | `he-impact-far.wav` | `star-impact-far.wav` |
+
 Optional effects below fall back to Windows development cues.
 
 - `marker.wav`
 - `construction.wav`
-- `he-impact.wav`
-- `star-impact.wav`
 - `error.wav`
 
 WAV is recommended for short effects. `WpfSoundService` also uses `MediaPlayer`, so supported Windows media formats can be mapped later without coupling gameplay code to the audio implementation.

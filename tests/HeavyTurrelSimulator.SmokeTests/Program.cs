@@ -138,6 +138,10 @@ internal static class Program
             Check(session.Scene.Impacts.Single().Marks.Single().Type == MarkerType.EnemyDeath && station.State.Phase == WeaponPhase.Empty,
                 "Existing HE damage and weapon reset still work");
 
+            WaitUntil(() => sound.Impacts.Count == 1, "HE sound arrives after impact");
+            var blast = sound.Impacts.Single();
+            Check(blast.Shell == ShellType.HE && Math.Abs(blast.DistanceKm - measured) < 0.001,
+                "Blast uses distance from the gun to the impact");
             Check(!annotation.IsDestroyed, "Pencil notes are not targets");
             Receive(session);
             Receive(session);
@@ -186,6 +190,37 @@ internal static class Program
             session.LoadAsync().GetAwaiter().GetResult();
             Check(!session.Briefing.HasReports && session.Scene.Markers.All(m => session.Briefing.IsTarget(m.Id)), "Loading legacy state clears later briefing data");
             Pump();
+            sound.Impacts.Clear();
+            void Launch(ShellType shell, double km)
+            {
+                session.Scene.Projectiles.Add(new ProjectileState
+                {
+                    Id = Guid.NewGuid(), WeaponIndex = 0, Shell = shell, Start = new Point(),
+                    Target = new Point(km * session.MapSettings.MajorCellWorldSize, 0),
+                    FlightDurationSeconds = 0.01
+                });
+            }
+
+            Launch(ShellType.HE, 6);
+            Launch(ShellType.STAR, 2);
+            WaitUntil(() => session.Scene.Projectiles.Count == 0, "Both impacts resolved");
+            Check(sound.Impacts.Count == 0, "Photos appear before delayed sound");
+            WaitUntil(() => sound.Impacts.Count == 2, "Overlapping impacts arrive");
+            var near = sound.Impacts[0];
+            var mid = sound.Impacts[1];
+            var far = new ImpactSound(ShellType.HE, 15);
+            Check(near.AssetName == "star-impact.wav" && mid.AssetName == "he-impact-mid.wav" &&
+                far.AssetName == "he-impact-far.wav" && near.Volume > mid.Volume && mid.Volume > far.Volume &&
+                near.DelayMilliseconds < mid.DelayMilliseconds && mid.DelayMilliseconds < far.DelayMilliseconds,
+                "Closer star arrives first and distant bursts are quieter and filtered");
+
+            Launch(ShellType.HE, 1);
+            WaitUntil(() => session.Scene.Projectiles.Count == 0, "Impact before mute");
+            session.SoundEnabled = false;
+            session.SoundEnabled = true;
+            Launch(ShellType.STAR, 3);
+            WaitUntil(() => sound.Impacts.Count >= 3, "Sound after unmute");
+            Check(sound.Impacts[2].Shell == ShellType.STAR, "Mute discards pending bursts");
             Check(bindings.Failures.Count == 0, "Native UI has no WPF binding errors");
             Console.WriteLine($"PASS — native UI, report history, HE firing and saves. Screenshots: {output}");
             return 0;
@@ -264,6 +299,8 @@ internal static class Program
     private sealed class RecordingSound : ISoundService
     {
         public bool IsEnabled { get; set; }
+        public List<ImpactSound> Impacts { get; } = [];
+        public void PlayImpact(ImpactSound impact) => Impacts.Add(impact);
         public List<SoundCue> Cues { get; } = [];
         public void Play(SoundCue cue) => Cues.Add(cue);
     }

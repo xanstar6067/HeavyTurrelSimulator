@@ -1,3 +1,4 @@
+using HeavyTurrelSimulator.Models;
 using System.IO;
 using System.Media;
 using System.Windows;
@@ -14,8 +15,6 @@ public enum SoundCue
     Traverse,
     TraverseStop,
     Fire,
-    HighExplosiveImpact,
-    StarImpact,
     Error,
     TeleprinterStrike,
     CarriageReturn,
@@ -25,10 +24,27 @@ public enum SoundCue
     RangeDrums
 }
 
+public readonly record struct ImpactSound(ShellType Shell, double DistanceKm)
+{
+    // Compress propagation time to match the game's short projectile flights.
+    public long DelayMilliseconds => (long)Math.Round(130 * DistanceKm);
+    public double Volume => 0.6 / (1 + DistanceKm / 12);
+    public string AssetName
+    {
+        get
+        {
+            var name = Shell == ShellType.HE ? "he-impact" : "star-impact";
+            var band = DistanceKm switch { < 5 => "", < 12 => "-mid", _ => "-far" };
+            return name + band + ".wav";
+        }
+    }
+}
+
 public interface ISoundService
 {
     bool IsEnabled { get; set; }
     void Play(SoundCue cue);
+    void PlayImpact(ImpactSound impact);
 }
 
 /// <summary>
@@ -44,8 +60,6 @@ public sealed class WpfSoundService : ISoundService
         [SoundCue.LoadShell] = "shell-load.wav",
         [SoundCue.LoadPropellant] = "propellant-load.wav",
         [SoundCue.Fire] = "cannon-fire.wav",
-        [SoundCue.HighExplosiveImpact] = "he-impact.wav",
-        [SoundCue.StarImpact] = "star-impact.wav",
         [SoundCue.Error] = "error.wav"
     };
 
@@ -127,10 +141,6 @@ public sealed class WpfSoundService : ISoundService
             {
                 SystemSounds.Hand.Play();
             }
-            else if (cue == SoundCue.HighExplosiveImpact)
-            {
-                SystemSounds.Exclamation.Play();
-            }
             else
             {
                 SystemSounds.Asterisk.Play();
@@ -157,11 +167,18 @@ public sealed class WpfSoundService : ISoundService
         return File.Exists(path) ? path : null;
     }
 
-    private void PlayMedia(string filePath)
+    public void PlayImpact(ImpactSound impact)
+    {
+        if (!IsEnabled) return;
+        var path = Path.Combine(AppContext.BaseDirectory, "Assets", "Sounds", impact.AssetName);
+        if (File.Exists(path)) PlayMedia(path, impact.Volume);
+    }
+
+    private void PlayMedia(string filePath, double volume = 0.5)
     {
         Application.Current.Dispatcher.Invoke(() =>
         {
-            var player = new MediaPlayer();
+            var player = new MediaPlayer { Volume = volume };
             _activePlayers.Add(player);
             player.MediaEnded += (_, _) => DisposePlayer(player);
             player.MediaFailed += (_, _) => DisposePlayer(player);

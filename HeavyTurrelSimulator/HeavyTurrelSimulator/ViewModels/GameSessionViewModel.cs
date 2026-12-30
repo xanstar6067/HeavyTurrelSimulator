@@ -15,6 +15,7 @@ public sealed class GameSessionViewModel : ObservableObject
 {
     private readonly IBallisticsService _ballistics;
     private readonly ISoundService _sound;
+    private readonly PriorityQueue<ImpactSound, long> _pendingImpacts = new();
     private readonly IGameSaveService _saveService;
     private readonly DispatcherTimer _simulationTimer;
     private readonly SemaphoreSlim _saveGate = new(1, 1);
@@ -186,6 +187,7 @@ public sealed class GameSessionViewModel : ObservableObject
             if (SetProperty(ref _soundEnabled, value))
             {
                 _sound.IsEnabled = value;
+                if (!value) _pendingImpacts.Clear();
             }
         }
     }
@@ -473,7 +475,11 @@ public sealed class GameSessionViewModel : ObservableObject
         }
     }
 
-    public void StopSimulation() => _simulationTimer.Stop();
+    public void StopSimulation()
+    {
+        _simulationTimer.Stop();
+        _pendingImpacts.Clear();
+    }
 
     private void SelectTool(object? parameter)
     {
@@ -520,6 +526,10 @@ public sealed class GameSessionViewModel : ObservableObject
         var now = DateTime.UtcNow;
         var deltaSeconds = Math.Min((now - _lastSimulationTick).TotalSeconds, 0.1);
         _lastSimulationTick = now;
+        var nowMs = Environment.TickCount64;
+        while (_pendingImpacts.TryPeek(out _, out var arrival) && arrival <= nowMs)
+            _sound.PlayImpact(_pendingImpacts.Dequeue());
+
         if (Scene.Projectiles.Count == 0)
         {
             return;
@@ -562,12 +572,17 @@ public sealed class GameSessionViewModel : ObservableObject
             StatusMessage = victims.Count > 0
                 ? $"ПОПАДАНИЕ · уничтожено целей: {victims.Count}"
                 : "Разрыв HE · целей в зоне поражения нет";
-            _sound.Play(SoundCue.HighExplosiveImpact);
         }
         else
         {
             StatusMessage = "STAR раскрыл район диаметром три большие клетки";
-            _sound.Play(SoundCue.StarImpact);
+        }
+
+        if (SoundEnabled)
+        {
+            var listener = Scene.Markers.FirstOrDefault(m => m.Type == MarkerType.OwnGun)?.Position ?? projectile.Start;
+            var sound = new ImpactSound(projectile.Shell, GetDistanceKm(listener, projectile.Target));
+            _pendingImpacts.Enqueue(sound, Environment.TickCount64 + sound.DelayMilliseconds);
         }
 
         var radius = 1.5 * MapSettings.MajorCellWorldSize;
@@ -655,6 +670,7 @@ public sealed class GameSessionViewModel : ObservableObject
         }
 
         Scene.Projectiles.Clear();
+        _pendingImpacts.Clear();
         EnsureTargets();
         Scene.Impacts.Clear();
         foreach (var photo in snapshot.Photos) Scene.Impacts.Add(photo);
