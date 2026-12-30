@@ -122,18 +122,21 @@ public sealed class GameSessionViewModel : ObservableObject
     public double CalculationDistanceKm
     {
         get => _calculationDistanceKm;
-        set
-        {
-            if (SetProperty(ref _calculationDistanceKm, Math.Max(0, value)))
-            {
-                OnPropertyChanged(nameof(RecommendedCharges));
-                OnPropertyChanged(nameof(CalculationSummary));
-                foreach (var weapon in Weapons)
-                {
-                    weapon.RefreshCalculation();
-                }
-            }
-        }
+        set => SetDistance(value, playSound: true);
+    }
+
+    private void SetDistance(double value, bool playSound)
+    {
+        var previous = _calculationDistanceKm;
+        if (!SetProperty(ref _calculationDistanceKm, Math.Max(0, value), nameof(CalculationDistanceKm))) return;
+
+        if (playSound && previous.ToString("00.00", CultureInfo.InvariantCulture) !=
+            _calculationDistanceKm.ToString("00.00", CultureInfo.InvariantCulture))
+            _sound.Play(SoundCue.RangeDrums);
+
+        OnPropertyChanged(nameof(RecommendedCharges));
+        OnPropertyChanged(nameof(CalculationSummary));
+        foreach (var weapon in Weapons) weapon.RefreshCalculation();
     }
 
     public int RecommendedCharges => _ballistics.GetRecommendedCharges(CalculationDistanceKm);
@@ -265,8 +268,12 @@ public sealed class GameSessionViewModel : ObservableObject
     internal BallisticCalculation GetCalculation(int charges) =>
         _ballistics.CalculateElevation(CalculationDistanceKm, charges);
 
+    internal void PlaySelector(bool star) =>
+        _sound.Play(star ? SoundCue.SelectStar : SoundCue.SelectHighExplosive);
+
     internal async Task LoadShellAsync(WeaponStationViewModel station)
     {
+        _sound.Play(SoundCue.PanelButton);
         if (station.State.Phase != WeaponPhase.Empty)
         {
             ReportWeaponError(station, "Ствол уже заряжен — разрядка до выстрела невозможна");
@@ -286,6 +293,7 @@ public sealed class GameSessionViewModel : ObservableObject
 
     internal async Task AddPropellantAsync(WeaponStationViewModel station)
     {
+        _sound.Play(SoundCue.PanelButton);
         if (station.State.LoadedShell is null)
         {
             ReportWeaponError(station, "Сначала заряжается снаряд");
@@ -317,6 +325,7 @@ public sealed class GameSessionViewModel : ObservableObject
 
     internal async Task AimAsync(WeaponStationViewModel station)
     {
+        _sound.Play(SoundCue.PanelButton);
         if (_firingSolution is null)
         {
             ReportWeaponError(station, "Сначала постройте красную огневую линию");
@@ -381,6 +390,7 @@ public sealed class GameSessionViewModel : ObservableObject
 
     internal void Fire(WeaponStationViewModel station)
     {
+        _sound.Play(SoundCue.PanelButton);
         if (_firingSolution is null || station.State.Phase != WeaponPhase.Laid || station.State.LoadedShell is null)
         {
             ReportWeaponError(station, "Орудие не готово к выстрелу");
@@ -646,7 +656,7 @@ public sealed class GameSessionViewModel : ObservableObject
         foreach (var photo in snapshot.Photos) Scene.Impacts.Add(photo);
         _firingSolution = Scene.Constructions.LastOrDefault(item => item.Type == ConstructionType.FiringLine);
         TurretAzimuth = snapshot.TurretAzimuth;
-        CalculationDistanceKm = snapshot.CalculationDistanceKm;
+        SetDistance(snapshot.CalculationDistanceKm, playSound: false);
 
         for (var i = 0; i < Math.Min(Weapons.Count, snapshot.Weapons.Count); i++)
         {
@@ -759,7 +769,12 @@ public sealed class WeaponStationViewModel : ObservableObject
     public bool IsStar
     {
         get => SelectedShell == ShellType.STAR;
-        set { if (CanSelectShell) SelectedShell = value ? ShellType.STAR : ShellType.HE; }
+        set
+        {
+            if (!CanSelectShell || value == IsStar) return;
+            SelectedShell = value ? ShellType.STAR : ShellType.HE;
+            _session.PlaySelector(value);
+        }
     }
 
     public double Indicator => State.Phase switch

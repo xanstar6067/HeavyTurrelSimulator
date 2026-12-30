@@ -89,6 +89,8 @@ internal static class Program
                 input.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, input, null)
                     { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
             }
+            Check(sound.Cues.Contains(SoundCue.RangeDrums), "Plotting a firing line turns the drums");
+            sound.Cues.Clear();
             EditRange(null);
             Check(session.CalculationDistanceKm == measured, "Viewing the counter preserves unrounded distance");
             EditRange("7,25");
@@ -97,9 +99,19 @@ internal static class Program
             Check(session.CalculationDistanceKm == 8.5, "Counter accepts a decimal point");
             EditRange("oops");
             Check(session.CalculationDistanceKm == 8.5 && input.Text == "08,50", "Invalid input restores the reading");
+            session.CalculationDistanceKm = 8.501;
+            Check(sound.Cues.SequenceEqual(new[] { SoundCue.RangeDrums, SoundCue.RangeDrums }),
+                "Only changes to displayed digits play the drum sound");
             session.CalculationDistanceKm = measured;
             var station = session.Weapons[0];
+            sound.Cues.Clear();
+            station.IsStar = true;
+            station.IsStar = true;
+            station.IsStar = false;
             station.LoadShellCommand.Execute(null);
+            station.IsStar = true;
+            Check(sound.Cues.SequenceEqual(new[] { SoundCue.SelectStar, SoundCue.SelectHighExplosive, SoundCue.PanelButton }),
+                "Selector clicks once per actual change and locks while loading");
             WaitUntil(() => station.State.Phase == WeaponPhase.ShellLoaded, "Shell loading");
             var charges = session.RecommendedCharges;
             for (var index = 0; index < charges; index++)
@@ -113,6 +125,8 @@ internal static class Program
             session.Weapons[1].IsStar = true;
             Capture(window, Path.Combine(output, "06-ready-to-fire.png"));
             station.FireCommand.Execute(null);
+            Check(sound.Cues.Count(c => c == SoundCue.PanelButton) == charges + 3,
+                "Loading, charging, aiming and firing each click once");
             Check(session.Scene.Projectiles.Count == 1, "Original fire command launches a projectile");
             WaitUntil(() => target.IsDestroyed, "HE impact on a reported target");
             Check(session.Scene.Impacts.Single().Marks.Single().Type == MarkerType.EnemyDeath && station.State.Phase == WeaponPhase.Empty,
@@ -134,6 +148,7 @@ internal static class Program
             var snapshot = store.Snapshot!;
             store.Snapshot = JsonSerializer.Deserialize<SaveGameSnapshot>(JsonSerializer.Serialize(snapshot));
             Check(snapshot.ReceivedReportCount == 6 && snapshot.SelectedReportNumber == 1, "Save includes briefing progress and selection");
+            session.CalculationDistanceKm = 0;
             sound.Cues.Clear();
             session.Briefing.Restore(0, 0);
             session.Scene.Markers.Clear();

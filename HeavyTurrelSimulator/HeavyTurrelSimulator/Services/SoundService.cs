@@ -17,7 +17,11 @@ public enum SoundCue
     StarImpact,
     Error,
     TeleprinterStrike,
-    CarriageReturn
+    CarriageReturn,
+    SelectStar,
+    SelectHighExplosive,
+    PanelButton,
+    RangeDrums
 }
 
 public interface ISoundService
@@ -50,7 +54,14 @@ public sealed class WpfSoundService : ISoundService
     // A letter arrives every 34 ms. Keep both hammers open so their tails can overlap.
     private readonly MediaPlayer?[] _strikes =
         [OpenClip("teleprinter-strike-a.wav"), OpenClip("teleprinter-strike-b.wav")];
-    private readonly MediaPlayer? _return = OpenClip("teleprinter-return.wav");
+    private readonly Dictionary<SoundCue, MediaPlayer?> _mechanisms = new()
+    {
+        [SoundCue.CarriageReturn] = OpenClip("teleprinter-return.wav"),
+        [SoundCue.SelectStar] = OpenClip("panel-toggle-on.wav"),
+        [SoundCue.SelectHighExplosive] = OpenClip("panel-toggle-off.wav"),
+        [SoundCue.PanelButton] = OpenClip("panel-button.wav"),
+        [SoundCue.RangeDrums] = OpenClip("panel-drums.wav")
+    };
     private int _nextStrike;
 
     public bool IsEnabled { get; set; } = true;
@@ -71,15 +82,16 @@ public sealed class WpfSoundService : ISoundService
             return;
         }
 
-        if (cue is SoundCue.TeleprinterStrike or SoundCue.CarriageReturn)
+        if (cue == SoundCue.TeleprinterStrike)
         {
-            var player = cue == SoundCue.CarriageReturn ? _return : _strikes[_nextStrike];
-            if (cue == SoundCue.TeleprinterStrike) _nextStrike = 1 - _nextStrike;
-            if (player != null)
-            {
-                player.Position = TimeSpan.Zero;
-                player.Play();
-            }
+            Restart(_strikes[_nextStrike]);
+            _nextStrike = 1 - _nextStrike;
+            return;
+        }
+
+        if (_mechanisms.TryGetValue(cue, out var player))
+        {
+            Restart(player);
             return;
         }
 
@@ -90,6 +102,10 @@ public sealed class WpfSoundService : ISoundService
             return;
         }
 
+        // Avoid a second Windows chime over the physical button if no action asset exists.
+        if (cue is SoundCue.ShellLoaded or SoundCue.PropellantLoaded or SoundCue.Traverse or SoundCue.Fire)
+            return;
+
         // Audible placeholders make the integration testable before final assets arrive.
         _ = Task.Run(() =>
         {
@@ -97,7 +113,7 @@ public sealed class WpfSoundService : ISoundService
             {
                 SystemSounds.Hand.Play();
             }
-            else if (cue is SoundCue.Fire or SoundCue.HighExplosiveImpact)
+            else if (cue == SoundCue.HighExplosiveImpact)
             {
                 SystemSounds.Exclamation.Play();
             }
@@ -106,6 +122,13 @@ public sealed class WpfSoundService : ISoundService
                 SystemSounds.Asterisk.Play();
             }
         });
+    }
+
+    private static void Restart(MediaPlayer? player)
+    {
+        if (player == null) return;
+        player.Position = TimeSpan.Zero;
+        player.Play();
     }
 
     private string? GetAssetPath(SoundCue cue)

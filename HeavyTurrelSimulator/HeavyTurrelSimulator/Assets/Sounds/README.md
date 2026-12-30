@@ -7,7 +7,14 @@ These mono 48 kHz PCM clips were edited from original Sound foley. Missing clips
 - `teleprinter-strike-b.wav`
 - `teleprinter-return.wav`
 
-The sound system looks for the following files at runtime and falls back to Windows development cues when they are absent:
+The gun panel uses four mono 48 kHz PCM clips edited from original Sound foley. The drum ratchet slows down over the 440 ms reel animation. Repeated changes restart the clip.
+
+- `panel-toggle-on.wav` (STAR)
+- `panel-toggle-off.wav` (HE)
+- `panel-button.wav`
+- `panel-drums.wav`
+
+Optional action sounds are listed below. Missing shell, propellant, traverse and fire clips leave the panel button audible on its own. Other missing actions use Windows development cues.
 
 - `marker.wav`
 - `construction.wav`
