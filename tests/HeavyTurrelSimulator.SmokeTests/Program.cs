@@ -47,6 +47,13 @@ internal static class Program
             Capture(window, Path.Combine(output, "01-empty-table.png"));
 
             Receive(session);
+            var printer = (Controls.Teleprinter)window.FindName("Printer");
+            WaitUntil(() => printer.PrintedCharacters >= 99, "Print head advances");
+            Check(printer.IsPrinting, "Incoming order prints progressively");
+            Capture(window, Path.Combine(output, "07-printing.png"));
+            ((System.Windows.Controls.Button)printer.FindName("Receive")).RaiseEvent(
+                new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            Check(!printer.IsPrinting && session.Briefing.Reports.Count == 1, "Fast finish does not receive another report");
             Check(session.Scene.Markers.Count == 4, "First report places the gun and observer");
             Check(session.Briefing.Reports[0].Text.Contains("НП-1 «Сосна» — H7"), "HQ gives observer coordinates");
             Receive(session);
@@ -124,10 +131,14 @@ internal static class Program
             session.Briefing.Restore(0, 0);
             session.Scene.Markers.Clear();
             session.LoadAsync().GetAwaiter().GetResult();
+            Check(!printer.IsPrinting, "Loading a journal does not replay the printer");
             Check(session.Scene.Impacts.Single().Position == target.Position, "Print survives JSON round trip");
             Check(session.Briefing.Reports.Count == 6 && session.Briefing.SelectedReport?.Number == 1, "Loading restores the full journal and its selected source");
             Check(session.Scene.Markers.Count == snapshot.Markers.Count && session.Scene.Markers.Any(marker => marker.IsDestroyed),
                 "Loading preserves combat state without duplicate report markers");
+            var next = (System.Windows.Controls.Button)printer.FindName("Next");
+            next.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            Check(session.Briefing.SelectedReport?.Number == 2 && !printer.IsPrinting, "Tape navigation selects an archived report");
             session.Briefing.SelectedReport = session.Briefing.Reports[^1];
             session.ClearConstructionsCommand.Execute(null);
             Check(session.Scene.Constructions.Count == 0 && session.Briefing.Reports.Count == 6, "Clearing measurements preserves radio annotations");

@@ -270,61 +270,7 @@
                     </StackPanel>
                 </Grid>
             </Border>
-            <Border Grid.Column="1" Background="{StaticResource PanelBrush}" BorderBrush="#485043" BorderThickness="1,0,0,0" Padding="16,15,16,12">
-                <Grid DataContext="{Binding Briefing}">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                    <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <StackPanel><TextBlock Text="ВХОДЯЩАЯ СВЯЗЬ" Style="{StaticResource SectionLabel}" />
-                            <TextBlock Text="Журнал донесений" FontSize="18" Margin="0,0,0,12" /></StackPanel>
-                        <TextBlock Grid.Column="1" Text="{Binding ReportCounter}" Foreground="{StaticResource MutedBrush}" FontFamily="Consolas" FontSize="11" />
-                    </Grid>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel>
-                            <Border Padding="14,28">
-                                <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Visible" />
-                                    <Style.Triggers><DataTrigger Binding="{Binding HasReports}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
-                                </Style></Border.Style>
-                                <StackPanel><TextBlock Text="Эфир свободен." FontFamily="Consolas" Foreground="#D0D4BC" />
-                                    <TextBlock Text="Примите приказ штаба. Дальности и азимуты из следующих донесений нанесите на карту вручную." Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,8,0,0" /></StackPanel>
-                            </Border>
-                            <ListBox ItemsSource="{Binding Reports}" SelectedItem="{Binding SelectedReport, Mode=TwoWay}" Background="Transparent"
-                                     BorderThickness="0" Foreground="#E1E3CE" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                                <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
-                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="Padding" Value="0" /><Setter Property="Margin" Value="0,0,0,3" />
-                                    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Entry" Background="Transparent" BorderBrush="Transparent" BorderThickness="2,0,0,0" Padding="8,7"><ContentPresenter /></Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Entry" Property="Background" Value="#3C4433" /><Setter TargetName="Entry" Property="BorderBrush" Value="#D2BC8A" /></Trigger>
-                                            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Entry" Property="BorderBrush" Value="#E9DAB5" /></Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate></Setter.Value></Setter>
-                                </Style></ListBox.ItemContainerStyle>
-                                <ListBox.ItemTemplate><DataTemplate>
-                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="44" /><ColumnDefinition /></Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Time}" FontFamily="Consolas" FontSize="11" Foreground="#B4BDA1" />
-                                        <StackPanel Grid.Column="1"><TextBlock Text="{Binding Title}" FontSize="12" />
-                                            <TextBlock Text="{Binding Sender}" FontFamily="Consolas" FontSize="9" Foreground="#AEB99B" Margin="0,3,0,0" /></StackPanel>
-                                    </Grid>
-                                </DataTemplate></ListBox.ItemTemplate>
-                            </ListBox>
-                        </StackPanel>
-                    </ScrollViewer>
-                    <Border Grid.Row="2" Background="#DDD8C4" Padding="13" Margin="0,12,3,0" Visibility="{Binding HasReports, Converter={StaticResource BoolVisibility}}">
-                        <Border.LayoutTransform><RotateTransform Angle="-0.6" /></Border.LayoutTransform>
-                        <StackPanel>
-                            <TextBlock Text="{Binding SelectedReport.Reference}" Foreground="#60634E" FontFamily="Consolas" FontSize="10" />
-                            <TextBlock Text="{Binding SelectedReport.Sender}" Foreground="#333D2C" FontFamily="Consolas" FontSize="12" Margin="0,9,0,8" />
-                            <TextBlock Text="{Binding SelectedReport.Text}" Foreground="#333C2D" FontSize="12" LineHeight="19" />
-                        </StackPanel>
-                    </Border>
-                    <StackPanel Grid.Row="3" Margin="0,12,0,0">
-                        <TextBlock Text="ЭФИР / РУЧНОЙ ПРИЁМ" Foreground="{StaticResource MutedBrush}" FontFamily="Consolas" FontSize="10" Margin="0,0,0,7" />
-                        <Button Content="{Binding NextReportLabel}" Command="{Binding ReceiveNextReportCommand}" Background="#C7B68B" Foreground="#293125"
-                                BorderBrush="#C7B68B" FontFamily="Consolas" FontSize="11" Padding="10,11" />
-                    </StackPanel>
-                </Grid>
-            </Border>
+            <controls:Teleprinter x:Name="Printer" Grid.Column="1" DataContext="{Binding Briefing}"/>
         </Grid>
         <Grid Grid.Row="3" Height="218" Background="#171B18">
             <Grid Margin="7,6">
